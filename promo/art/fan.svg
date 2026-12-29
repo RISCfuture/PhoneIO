@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -130 260 260">
+  <!-- The app icon's ring and sheets as flat discs, each shifted right of the one in front of it.
+       Only their right side shows, and the device covers where it is cut. -->
+  <defs>
+    <clipPath id="right">
+      <rect x="40" y="-130" width="90" height="260"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#right)">
+    <circle cx="16" r="97" fill="#181c3d"/>
+    <circle cx="16" r="82" fill="#2c3f92"/>
+    <circle cx="10.5" r="80.5" fill="#186e90"/>
+    <circle cx="5" r="80" fill="#15a794"/>
+    <circle r="80" fill="#4cd98a"/>
+    <circle r="73" fill="#11142e"/>
+  </g>
+</svg>

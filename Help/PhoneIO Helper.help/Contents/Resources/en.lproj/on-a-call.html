@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>On a call</title>
+  <meta name="AppleTitle" content="On a call">
+  <meta name="description" content="What the voice agent can do, how you confirm an instruction, and when Face ID is needed.">
+  <meta name="keywords" content="call, voice, agent, draft, instruction, confirm, yes, send, face id, passcode, multiple choice, locked, mute, speaker">
+  <meta name="robots" content="index, anchor">
+  <link rel="stylesheet" href="phoneio-help.css">
+</head>
+<body>
+<a name="on-a-call" id="on-a-call"></a>
+<figure class="topicIcon"><img src="../help-icon.png" alt="" width="30" height="30"></figure>
+<h1>On a call</h1>
+
+<p>When you answer, the voice agent tells you which project it is calling about, what the coding
+agent did and what it needs. You can ask follow-up questions. You can also call in from your iPhone
+with <strong>Call the Agent</strong> or, for one session, <strong>Call About This</strong>.</p>
+
+<h2>What the voice agent can do</h2>
+
+<p>For a shared folder, it can search the code, read and list files, check git status, read the
+session’s recent exchanges, and ask a copy of the session a question. The copy answers from its
+conversation alone and has no tools. It is asked only when PhoneIO saw the session start fresh, not
+resumed, and saw it work nowhere outside the folder.</p>
+
+<p>The voice agent’s tools only read, and stay inside the project folder. It can’t approve permission
+prompts or change permission modes; do that at your Mac.</p>
+
+<h2>Drafts</h2>
+
+<p>Say what you want the coding agent to do. The voice agent drafts an instruction, shows it on your
+iPhone and reads it back. Ask for changes until it is right. When Claude Code is paused on a
+multiple-choice question, the agent puts the choices to you and drafts your answers instead.</p>
+
+<h2>Confirm and send</h2>
+
+<p>Nothing is sent until you confirm it, in one of two ways:</p>
+
+<ul>
+  <li><strong>Tap Send</strong> under the draft.</li>
+  <li><strong>Say yes</strong> after the draft has been read out. A spoken yes counts only while your
+    iPhone is unlocked, unless you turn on <strong>Send on a spoken yes while my iPhone is
+    locked</strong> under <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>Calls</strong>. With that on, anyone who can
+    talk into your locked iPhone can instruct your agent. If you say yes while it is locked, the
+    instruction goes as soon as you unlock it, with nothing more to tap or say.</li>
+</ul>
+
+<p>Two kinds of instruction can’t be sent by voice, and the voice and the phone say which kind
+it is:</p>
+
+<ul>
+<li><strong>Affects production</strong>: deploying, publishing or releasing, and a push that names
+the main branch or a tag, or names no branch of your own. A push to <code>main</code> that
+republishes a live website is one.</li>
+<li><strong>Hard to undo</strong>: a force push, a hard reset, discarding uncommitted changes,
+deleting a branch, tag, database or table, and rotating or sending a credential.</li>
+</ul>
+
+<p>For these, tap <strong>Send with Face ID</strong> and confirm with Face ID or your passcode. A
+word such as “remove”, “reset” or “token” doesn’t call for Face ID by itself: committing, pushing
+your own branch and opening a pull request go on a spoken yes.</p>
+
+<p>Once confirmed, the instruction starts the session’s next turn: as your own prompt in Claude Code,
+or with <code>codex queue</code> in Codex. If the session is still at work, say on an instruction
+you sent a moment ago, the agent keeps the new one in its own queue and starts on it when that
+work ends; the voice tells you it is queued. If another session is waiting, the call turns to it. Say
+that you’d rather leave a session as it is to move on.</p>
+
+<h2>If the call is cut off</h2>
+
+<p>An instruction is kept on both your Mac and your iPhone from the moment it is read back, so a
+dropped call, a PhoneIO app that quits or a helper that restarts doesn’t lose it:</p>
+
+<ul>
+  <li>One you had already tapped <strong>Send</strong> on goes by itself as soon as your iPhone
+    reaches your Mac again.</li>
+  <li>One you hadn’t yet sent appears in PhoneIO under <strong>Unsent Instructions</strong>, with
+    <strong>Send</strong> and <strong>Discard</strong>. Nothing you didn’t confirm is sent for you.</li>
+  <li>One that affects production or is hard to undo always takes a fresh tap and Face ID.</li>
+</ul>
+
+<p>An unsent instruction is kept for two hours. If the session has moved on by then, say because
+you answered it at the keyboard, it isn’t sent and PhoneIO says so. Hanging up yourself drops an
+instruction you hadn’t sent.</p>
+
+<p>With every session dealt with, the line stays open for about 45 seconds in case the agent you
+just instructed comes straight back with another question, so your iPhone doesn’t ring again a
+moment after you hang up. Say goodbye, or hang up, whenever you like.</p>
+
+<h2>When the call goes quiet</h2>
+
+<p>A soft tone plays while the voice agent is looking something up, while the line is held for the
+coding agent, or while a weak connection recovers, and the call screen says which. If a call is cut
+off before your instruction went, your iPhone rings once more about it after half a minute; after
+that it gets a notification you can call back from.</p>
+
+<h2>Call settings</h2>
+
+<p>Under <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>Calls</strong>:</p>
+
+<table class="options">
+  <tr><th>Setting</th><th>Description</th></tr>
+  <tr><td><strong>Send on a spoken yes while my iPhone is locked</strong></td><td>Lets a spoken yes
+    send a draft from a locked iPhone. Off unless you turn it on.</td></tr>
+  <tr><td><strong>Daily limit</strong></td><td>The most a day’s calls may cost. See
+    <a href="spending.html">Spending and the daily limit</a>.</td></tr>
+  <tr><td><strong>How your iPhone rings</strong></td><td>Through PhoneIO’s relay, or with
+    <a href="push-key.html">your own push key</a>.</td></tr>
+</table>
+
+<div class="seealso">
+  <h2>See also</h2>
+  <ul>
+    <li><a href="ringing.html">When your iPhone rings</a></li>
+    <li><a href="spending.html">Spending and the daily limit</a></li>
+  </ul>
+</div>
+
+</body>
+</html>

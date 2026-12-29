@@ -1,0 +1,253 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.18824,0.23137,0.54902,1.00000",
+          "extended-srgb:0.03922,0.05098,0.15686,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.18,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.72,
+            "y": 1
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.10588,0.13725,0.31373,1.00000",
+          "extended-srgb:0.01961,0.02353,0.05490,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.18,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.72,
+            "y": 1
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:1.00000,1.00000,1.00000,1.00000",
+                  "extended-srgb:0.93725,0.93725,0.93725,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            }
+          ],
+          "image-name": "4-handset.svg",
+          "name": "Handset"
+        }
+      ],
+      "name": "Handset",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.55
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.82353,0.82353,0.82353,1.00000",
+                  "extended-srgb:0.70588,0.70588,0.70588,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            }
+          ],
+          "image-name": "3-ring.svg",
+          "name": "Ring"
+        }
+      ],
+      "name": "Ring",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.3
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.60392,0.60392,0.60392,1.00000",
+                  "extended-srgb:0.50196,0.50196,0.50196,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            }
+          ],
+          "image-name": "2-sheet-1.svg",
+          "name": "Sheet 1"
+        },
+        {
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.45490,0.45490,0.45490,1.00000",
+                  "extended-srgb:0.37647,0.37647,0.37647,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            }
+          ],
+          "image-name": "2-sheet-2.svg",
+          "name": "Sheet 2"
+        },
+        {
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.45490,0.45490,0.45490,1.00000",
+                  "extended-srgb:0.37647,0.37647,0.37647,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            }
+          ],
+          "glass": false,
+          "image-name": "2-sheet-3.svg",
+          "name": "Sheet 3"
+        }
+      ],
+      "name": "Sheets",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.22
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.35
+      }
+    },
+    {
+      "layers": [
+        {
+          "blend-mode": "plus-lighter",
+          "glass": false,
+          "image-name": "0-glow.svg",
+          "name": "Glow"
+        },
+        {
+          "glass": false,
+          "image-name": "0-wavefronts.svg",
+          "name": "Wavefronts"
+        },
+        {
+          "glass": false,
+          "image-name": "0-depth.svg",
+          "name": "Depth",
+          "opacity-specializations": [
+            {
+              "value": 1
+            },
+            {
+              "appearance": "dark",
+              "value": 0.45
+            }
+          ]
+        }
+      ],
+      "name": "Night",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

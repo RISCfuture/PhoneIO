@@ -1,0 +1,12 @@
+{
+  "name": "phoneio-promo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "promokit": "promokit"
+  },
+  "dependencies": {
+    "xcuipromokit": "github:RISCfuture/XCUIPromoKit#semver:^4.0.0&path:/tooling"
+  },
+  "packageManager": "pnpm@12.25.1"
+}

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://riscfuture.github.io/PhoneIO/sitemap.xml

@@ -1,0 +1,12 @@
+{
+  "symbols" : [
+    {
+      "filename" : "phoneio.signal.ringing.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

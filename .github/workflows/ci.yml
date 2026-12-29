@@ -1,0 +1,298 @@
+name: CI
+
+# What CI can and cannot prove. A call needs a signed app on a real iPhone, an APNs key, an OpenAI
+# key and Tailscale between the phone and the Mac; a hosted runner has none of these. So nothing
+# here places a call. The package tests exercise the away policy, the instruction gate, the call
+# conversation and the installer against fixtures, the build job compiles the phone app, the helper
+# and the command-line tool in the Release configuration, the UI test job drives both apps against
+# stand-ins for the other device, the mod job validates and tests the Claude Code mod against a
+# stubbed engine, the documentation job checks the package's DocC, and the relay job tests the push
+# relay on Linux against a stand-in for Apple and builds the image it is deployed from.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  route:
+    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@404aac45b615cb9e43e5b3cd14c38be4d23efafa
+    permissions:
+      contents: read
+
+  package:
+    name: Package Tests
+    needs: route
+    runs-on: ${{ fromJSON(needs.route.outputs.macos-27) }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Record toolchain version
+        id: toolchain
+        run: echo "xcode=$(xcodebuild -version | tr '\n' '-')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache SwiftPM build
+        uses: actions/cache@v6.1.0
+        with:
+          path: .build/swiftpm
+          key: swiftpm-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('Packages/PhoneIOKit/Package.resolved') }}
+
+      # The code search tests cover ripgrep only where it is installed.
+      - name: Install ripgrep
+        run: brew install ripgrep
+
+      - name: Run package tests
+        run: |
+          swift test --package-path Packages/PhoneIOKit --scratch-path .build/swiftpm \
+            -Xswiftc -warnings-as-errors
+
+  # On Linux the package holds only the relay, so this builds and tests nothing else.
+  relay:
+    name: Relay (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Run relay tests
+        run: |
+          docker run --rm --volume "$PWD/Packages/PhoneIOKit:/package" --workdir /package \
+            swift:6.4-noble swift test --scratch-path /tmp/build -Xswiftc -warnings-as-errors
+
+      - name: Build deployment image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: Packages/PhoneIOKit
+          load: true
+          tags: phoneio-relay:${{ github.sha }}
+          cache-from: type=gha,scope=relay-image
+          cache-to: type=gha,scope=relay-image,mode=max
+
+  # Both app schemes build everything they embed. The command-line tool is built on its own as well,
+  # so a break in it reads as a tool failure.
+  build:
+    name: Build Apps
+    needs: route
+    runs-on: ${{ fromJSON(needs.route.outputs.xcode-27) }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable macros
+        run: defaults write com.apple.dt.Xcode IDESkipMacroFingerprintValidation -bool YES
+
+      - name: Record toolchain version
+        id: toolchain
+        run: echo "xcode=$(xcodebuild -version | tr '\n' '-')" >> "$GITHUB_OUTPUT"
+
+      # Exact-match key, no restore-keys: objects built against a different dependency graph or
+      # toolchain must never be reused.
+      - name: Cache Xcode build products
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/dd-build/Build
+            ${{ runner.temp }}/dd-build/SDKExplicitPrecompiledModules
+            ${{ runner.temp }}/dd-build/SourcePackages
+          key: derived-build-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
+
+      - name: Build the phone app, the helper and the command-line tool
+        run: |
+          set -o pipefail
+          build() {
+            echo "::group::Build $1"
+            xcodebuild build \
+              -project PhoneIO.xcodeproj \
+              -scheme "$1" \
+              -configuration Release \
+              -destination "$2" \
+              -derivedDataPath "$RUNNER_TEMP/dd-build" \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/dd-build/SourcePackages" \
+              ARCHS=arm64 \
+              CODE_SIGNING_ALLOWED=NO \
+              | xcbeautify --renderer github-actions
+            echo "::endgroup::"
+          }
+          build PhoneIO 'generic/platform=iOS Simulator'
+          build "PhoneIO Helper" 'platform=macOS,arch=arm64'
+          build "phoneio CLI" 'platform=macOS,arch=arm64'
+
+  # Each app is launched with `-uiTesting`, which swaps the other device, the keychain and the
+  # person's home folder for stand-ins, so nothing here needs a phone, a key or a network.
+  ui:
+    name: UI Tests (${{ matrix.app.name }})
+    needs: route
+    runs-on: ${{ fromJSON(needs.route.outputs[matrix.app.runner]) }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - name: iPhone
+            runner: xcode-27
+            scheme: PhoneIO
+            destination: platform=iOS Simulator,name=iPhone 17
+            simulator: iPhone 17
+          - name: Mac
+            # The helper's tests run on the host, which has to be at the helper's deployment target.
+            runner: macos-27
+            scheme: PhoneIO Helper
+            destination: platform=macOS,arch=arm64
+            # macOS enforces code signing to build and launch, and the runner has no certificate
+            # or profile, so the build is ad-hoc signed.
+            signing: >-
+              CODE_SIGN_IDENTITY=-
+              CODE_SIGNING_REQUIRED=NO
+              CODE_SIGNING_ALLOWED=YES
+              CODE_SIGN_STYLE=Manual
+              DEVELOPMENT_TEAM=
+              PROVISIONING_PROFILE_SPECIFIER=
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable macros
+        run: defaults write com.apple.dt.Xcode IDESkipMacroFingerprintValidation -bool YES
+
+      - name: Record toolchain version
+        id: toolchain
+        run: echo "xcode=$(xcodebuild -version | tr '\n' '-')" >> "$GITHUB_OUTPUT"
+
+      # Exact-match key, no restore-keys: objects built against a different dependency graph or
+      # toolchain must never be reused.
+      - name: Cache Xcode build products
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/dd-ui/Build
+            ${{ runner.temp }}/dd-ui/SDKExplicitPrecompiledModules
+            ${{ runner.temp }}/dd-ui/SourcePackages
+          key: >-
+            derived-ui-${{ matrix.app.name }}-${{ steps.toolchain.outputs.xcode }}-${{
+            hashFiles('**/Package.resolved') }}
+
+      - name: Boot the simulator
+        if: matrix.app.simulator
+        env:
+          SIMULATOR: ${{ matrix.app.simulator }}
+        run: xcrun simctl boot "$SIMULATOR" || true
+
+      # TEST_RUNNER_XCUITEST_TIMEOUT_MULTIPLIER stretches XCUITestKit's waits so the slower CI
+      # hardware doesn't trip element lookups that pass locally. The waits are read by the test
+      # code, which runs in the runner process rather than in xcodebuild's, and only the
+      # TEST_RUNNER_ prefix reaches it: xcodebuild forwards those with the prefix stripped.
+      - name: Run UI tests
+        env:
+          TEST_RUNNER_XCUITEST_TIMEOUT_MULTIPLIER: "3"
+          SCHEME: ${{ matrix.app.scheme }}
+          DESTINATION: ${{ matrix.app.destination }}
+          SIGNING: ${{ matrix.app.signing }}
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086 # SIGNING is a list of build settings, one word each.
+          xcodebuild test \
+            -project PhoneIO.xcodeproj \
+            -scheme "$SCHEME" \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/dd-ui" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/dd-ui/SourcePackages" \
+            -resultBundlePath "TestResults-UI.xcresult" \
+            $SIGNING \
+            | xcbeautify --renderer github-actions
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-results-ui-${{ matrix.app.name }}
+          path: TestResults-UI.xcresult
+          if-no-files-found: ignore
+
+  # `claude plugin test` and `validate` run without signing in to Claude.
+  mod:
+    name: Claude Code Mod
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.358
+
+      - name: Validate the mod
+        run: claude plugin validate mods/claude
+
+      - name: Test the mod
+        run: claude plugin test mods/claude
+
+  # The package scheme documents every PhoneIOKit target. DocC reports some of its dependencies'
+  # comments too, and those are not ours to fix, so the job fails only on a warning in the
+  # package's own sources. Nothing publishes the archive.
+  docs:
+    name: Documentation
+    needs: route
+    runs-on: ${{ fromJSON(needs.route.outputs.xcode-27) }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable macros
+        run: defaults write com.apple.dt.Xcode IDESkipMacroFingerprintValidation -bool YES
+
+      - name: Record toolchain version
+        id: toolchain
+        run: echo "xcode=$(xcodebuild -version | tr '\n' '-')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Xcode build products
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/dd-docs/Build
+            ${{ runner.temp }}/dd-docs/SDKExplicitPrecompiledModules
+            ${{ runner.temp }}/dd-docs/SourcePackages
+          key: derived-docs-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
+
+      - name: Build documentation
+        working-directory: Packages/PhoneIOKit
+        run: |
+          set -o pipefail
+          xcodebuild docbuild \
+            -scheme PhoneIOKit-Package \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath "$RUNNER_TEMP/dd-docs" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/dd-docs/SourcePackages" \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/docbuild.log" | xcbeautify --renderer github-actions
+
+      - name: Reject documentation warnings in package sources
+        run: |
+          sources="$GITHUB_WORKSPACE/Packages/PhoneIOKit"
+          warnings=$(grep -E "^$sources/[^:]+:[0-9]+:[0-9]+: warning:" \
+            "$RUNNER_TEMP/docbuild.log" | sort -u || true)
+          if [ -n "$warnings" ]; then
+            echo "$warnings"
+            echo "::error::DocC reported warnings in PhoneIOKit sources."
+            exit 1
+          fi

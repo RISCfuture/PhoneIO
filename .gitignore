@@ -1,0 +1,55 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# SwiftPM and local builds
+.build/
+
+# SwiftLint's cache of the remote parent config
+.swiftlint/RemoteConfigCache
+
+# Type declarations Claude Code lays beside a mod it loads
+mods/*/.claude-plugin/types/
+
+# Secrets
+.env
+*.p8
+*.p12
+*.key
+
+# fastlane: local secrets and run output. Archives and disk images land in build/, ignored above.
+fastlane/.env
+fastlane/.env.*
+!fastlane/.env.example
+fastlane/Preview.html
+fastlane/report.xml
+fastlane/test_output
+*.dmg
+
+# deliver's metadata download also writes these. CHANGELOG.md is the source of the release notes,
+# and the review contact holds personal details; only the notes to App Review are kept.
+fastlane/metadata/review_information/*
+!fastlane/metadata/review_information/notes.txt
+fastlane/metadata/trade_representative_contact_information/
+fastlane/metadata/*/release_notes.txt
+fastlane/metadata/*/apple_tv_privacy_policy.txt
+
+# Decrypted App Store Connect API key, written here by the certificates repo's bin/api-key.
+asc_api_key.json
+
+# macOS
+.DS_Store
+
+# Scratch: coverage traces and test results
+*.profraw
+*.profdata
+*.xcresult
+
+# promokit: its packages, and the screenshots it renders. Captured stills land in .build/.
+promo/node_modules/
+fastlane/screenshots/
+
+# Brainstorming mockups
+.superpowers/

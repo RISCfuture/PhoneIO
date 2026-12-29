@@ -1,0 +1,190 @@
+/*
+ * PhoneIO's look for promokit renders, drawn from the app icon in flat color: the night, and a
+ * signal that leaves the phone as a green ring and steps through teal and blue bands.
+ *
+ * Each screenshot's theme in storyboard.json is one composition, set with the custom properties
+ * below. Lengths are in vw, so a composition holds at any canvas size.
+ */
+
+.promo-root {
+  --signal: #4cd98a;
+
+  /* The headline and the device. */
+  --headline-size: 10.8vw;
+  --headline-top: 13vw;
+  --headline-inset: 4vw;
+  --device-width: 72vw;
+  --device-corner: 0.155; /* As a fraction of the width. */
+  --device-left: 14vw;
+  --device-top: 49vw;
+
+  /* The art: a square image, placed by its centre. */
+  --art-size: 260vw;
+  --art-x: 50vw;
+  --art-y: 128vw;
+  --art-turn: 0deg;
+
+  overflow: hidden;
+  background: #11142e;
+}
+
+.promo-screenshot::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--art-x) - var(--art-size) / 2);
+  top: calc(var(--art-y) - var(--art-size) / 2);
+  width: var(--art-size);
+  aspect-ratio: 1;
+  rotate: var(--art-turn);
+  background: var(--art) center / 100% 100% no-repeat;
+}
+
+.promo-headline {
+  position: absolute;
+  top: var(--headline-top);
+  left: 7vw;
+  right: var(--headline-inset);
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: var(--headline-size);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  word-spacing: 0.04em;
+  line-height: 1.02;
+  text-wrap: balance;
+  color: #fff;
+}
+
+.promo-caption-em {
+  font-style: normal;
+  color: var(--signal);
+}
+
+/* The capture in a plain black bezel. */
+.promo-screen {
+  position: absolute;
+  top: var(--device-top);
+  left: var(--device-left);
+  box-sizing: border-box;
+  width: var(--device-width);
+  max-width: none;
+  padding: calc(var(--device-width) * 0.018);
+  border: calc(var(--device-width) * 0.006) solid #3a4380;
+  border-radius: calc(var(--device-width) * var(--device-corner));
+  background: #020309;
+}
+
+/* The iPhone Duo's canvas is a third shorter: a smaller headline, over a whole device. */
+[data-layout='tablet'] {
+  --device-corner: 0.1;
+  --headline-size: 8.8vw;
+  --headline-top: 9vw;
+  --headline-inset: 14vw;
+  --device-width: 70vw;
+  --device-top: 35vw;
+  --art-y: 90vw;
+}
+
+/* The phone rings: the icon's ring and sheets fan out from behind its right edge. */
+[data-theme='ringing'] {
+  --art: url('art/fan.svg');
+
+  .promo-screenshot {
+    --device-left: 7vw;
+  }
+
+  [data-layout='phone'] {
+    --art-x: 6vw;
+    --art-y: 126vw;
+  }
+
+  [data-layout='tablet'] {
+    --art-size: 170vw;
+    --art-x: 31vw;
+    --art-y: 85vw;
+  }
+}
+
+/* The same sheets, one frame on, reach a device at the right. */
+[data-theme='arriving'] {
+  --art: url('art/fan.svg');
+
+  [data-layout='phone'] {
+    --art-x: -86vw;
+    --device-left: 21vw;
+  }
+
+  [data-layout='tablet'] {
+    --art-size: 190vw;
+    --art-x: -64vw;
+    --device-left: 23vw;
+  }
+}
+
+/* Close enough to read: the device runs off the bottom, and the sheets rise over its shoulder. */
+[data-theme='reading'] {
+  --art: url('art/fan.svg');
+
+  .promo-screenshot {
+    --art-x: 92vw;
+    --art-turn: -90deg;
+    --device-width: 90vw;
+    --device-left: 5vw;
+  }
+
+  [data-layout='phone'] {
+    --art-size: 240vw;
+    --art-y: 143vw;
+    --device-top: 80vw;
+  }
+
+  [data-layout='tablet'] {
+    --art-size: 200vw;
+    --art-y: 97vw;
+    --device-top: 44vw;
+  }
+}
+
+/* The answer leaves: the device runs off the top, and the sheets open below it. */
+[data-theme='sending'] {
+  --art: url('art/fan.svg');
+
+  .promo-screenshot {
+    --art-x: 50vw;
+    --art-turn: 90deg;
+  }
+
+  [data-layout='phone'] {
+    --device-width: 84vw;
+    --device-left: 8vw;
+    --art-y: 83vw;
+    --device-top: -27vw;
+    --headline-top: 181vw;
+  }
+
+  [data-layout='tablet'] {
+    --device-width: 88vw;
+    --device-left: 6vw;
+    --art-y: 21vw;
+    --device-top: -32vw;
+    --headline-top: 120.5vw;
+  }
+}
+
+/* The sheets close into rings around the button that asks who you are. */
+[data-theme='verifying'] {
+  --art: url('art/rings.svg');
+
+  .promo-screenshot {
+    --device-width: 68vw;
+    --device-left: 16vw;
+  }
+
+  [data-layout='phone'] {
+    --art-y: 158vw;
+  }
+
+  [data-layout='tablet'] {
+    --art-size: 215vw;
+    --art-y: 103vw;
+  }
+}

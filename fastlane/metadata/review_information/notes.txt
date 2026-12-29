@@ -1,0 +1,15 @@
+PhoneIO is the iPhone half of a developer tool. The other half is PhoneIO Helper, a free, open-source menu bar app for macOS, downloaded from https://github.com/RISCfuture/PhoneIO/releases. There is no account to sign in to, and no demo mode: without a paired Mac, the app shows only its pairing screen.
+
+WHY VOIP PUSHES AND CALLKIT
+When a coding session on the user’s Mac needs an answer, the Mac sends a VoIP push and the app reports an incoming call with CallKit. Answering starts a real two-way voice conversation over WebRTC between the user and a voice agent (OpenAI’s speech-to-speech API). VoIP pushes are used only to present these calls; every VoIP push reports a call. The microphone is used for the conversation, and Face ID to confirm instructions that affect production or are hard to undo.
+
+HOW TO SEE IT WORK
+You need a Mac with macOS 27.3, Claude Code or Codex, and an OpenAI API key. There is no network to set up, and Tailscale is not needed: the iPhone reaches the Mac through our relay, encrypted end to end.
+1. Install PhoneIO Helper from the address above and run it.
+2. Set up as described in the “Install and set up” section of https://github.com/RISCfuture/PhoneIO
+3. Run “phoneio pair” on the Mac and scan the code with the iPhone’s camera. Keep PhoneIO open on the iPhone while it can reach the Mac, so that it can register to be rung.
+4. In the app, tap “Call the Agent” to hold a call with the voice agent.
+
+5. To receive an incoming call, run “phoneio call” on the Mac.
+
+You do not need a push key of your own. The Mac sends the ring to our relay, which holds the app’s APNs key and passes the VoIP push on to Apple. The relay also carries the messages between the iPhone and the Mac, encrypted end to end, so it cannot read session contents. Call audio does not go through the relay.

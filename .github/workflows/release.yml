@@ -1,0 +1,158 @@
+name: Release
+
+# Pushing a version tag builds both editions: the iPhone app is uploaded to App Store Connect, and
+# the Mac helper is notarized, stapled, packaged as a disk image, and published as a GitHub release.
+# Nothing here re-runs the tests: tag a commit CI has already passed.
+#
+# The App Store build is attached to its version once Apple has processed it, with the version's
+# notes written from CHANGELOG.md after the first release, leaving only the submission by hand.
+#
+# The project is the version source. A tag names the version it releases, and the run refuses it
+# unless both apps' MARKETING_VERSION matches and the commit is on main or a release/* branch; the
+# build number comes from App Store Connect.
+#
+# Re-tagging a version is how its build is replaced. A tag push is a deploy, not bookkeeping.
+#
+# Tags carry no "v" prefix. The helper's update checker compares release tags against
+# CFBundleShortVersionString, so "1.2" is the tag for version 1.2.
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+", "[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, which must match the project's MARKETING_VERSION.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  route:
+    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@404aac45b615cb9e43e5b3cd14c38be4d23efafa
+    permissions:
+      contents: read
+
+  # Before the App Store upload, which cannot be undone: a dispatched version whose tag already
+  # names another commit stops here.
+  tag:
+    name: Check the release tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag names this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version || github.ref_name }}
+        run: Scripts/check-release-tag.sh "$VERSION"
+
+  # The editions are released by two calls rather than one matrix, so the GitHub release waits on
+  # the disk image alone and not on App Store Connect processing the store build, which can take
+  # most of an hour and fail on its own account.
+  #
+  # Each call resolves its own build number, one past the highest App Store Connect holds, and the
+  # download edition uploads nothing there. The store call starts after it, so both resolve before
+  # this run uploads anything and carry the same number, unless a build is uploaded from elsewhere
+  # in between. It also means a helper that fails to build or notarize stops the App Store upload.
+  store:
+    needs: [route, tag, download]
+    uses: RISCfuture/XCUITestKit/.github/workflows/ios-release.yml@2.0.0
+    with:
+      runner: ${{ needs.route.outputs.xcode-27 }}
+      # The route hands back a JSON label array, which cache keys can't contain.
+      runner-label: xcode-27
+      # The reusable workflow runs the release lane once per entry, and `ci_release` reads each one
+      # as an edition name.
+      platforms: '["ios"]'
+      version: ${{ inputs.version || github.ref_name }}
+      certificates-repo: RISCfuture/certificates
+      # Runs before anything is built, with no credentials: a release that cannot succeed then
+      # costs seconds instead of an upload that cannot be undone.
+      verify-lane: ci_verify_release
+      # After the upload. Writes the version's notes and attaches the build once Apple has
+      # processed it.
+      finish-lane: ci_finish_release
+    secrets:
+      certificates-token: ${{ secrets.CERTIFICATES_TOKEN }}
+      match-password: ${{ secrets.MATCH_PASSWORD }}
+      sentry-auth-token: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+  download:
+    needs: [route, tag]
+    uses: RISCfuture/XCUITestKit/.github/workflows/ios-release.yml@2.0.0
+    with:
+      runner: ${{ needs.route.outputs.xcode-27 }}
+      # The route hands back a JSON label array, which cache keys can't contain.
+      runner-label: xcode-27
+      platforms: '["download"]'
+      version: ${{ inputs.version || github.ref_name }}
+      certificates-repo: RISCfuture/certificates
+      verify-lane: ci_verify_release
+      # Two notarizations, the app's and the disk image's, follow the archive.
+      timeout-minutes: 90
+    secrets:
+      certificates-token: ${{ secrets.CERTIFICATES_TOKEN }}
+      match-password: ${{ secrets.MATCH_PASSWORD }}
+      sentry-auth-token: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+  publish:
+    name: Publish GitHub release
+    needs: download
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the notarized disk image
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-download-${{ inputs.version || github.ref_name }}
+          path: artifacts
+
+      # One asset: the update checker hands the user whichever asset the release carries, so only
+      # the stapled disk image is attached.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          set -o pipefail
+          dmg=$(find artifacts -name '*.dmg' -print -quit)
+          if [ -z "$dmg" ]; then
+            echo "::error::No disk image in the download edition's artifacts."
+            exit 1
+          fi
+
+          # From CHANGELOG.md, the same text App Store Connect carries as "What's New".
+          Scripts/release-notes.sh "$VERSION" > release-notes.md
+
+          # The disk image belongs to the commit this run built. A tag created on another commit
+          # while the editions built is never given it.
+          Scripts/check-release-tag.sh "$VERSION"
+
+          # A re-run after a later failure finds the release already there; it takes the asset
+          # instead of stopping the run. A new release tags the built commit, not the default
+          # branch's head, which may have moved on while the editions built.
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" --repo "$GITHUB_REPOSITORY" --clobber "$dmg"
+          else
+            gh release create "$VERSION" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "PhoneIO $VERSION" \
+              --notes-file release-notes.md \
+              "$dmg"
+          fi

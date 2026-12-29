@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Choose the folders calls may use</title>
+  <meta name="AppleTitle" content="Choose the folders calls may use">
+  <meta name="description" content="Share project folders, and see what is sent to OpenAI.">
+  <meta name="keywords" content="projects, folders, share, privacy, openai, what is sent, secrets, redaction">
+  <meta name="robots" content="index, anchor">
+  <link rel="stylesheet" href="phoneio-help.css">
+</head>
+<body>
+<a name="projects" id="projects"></a>
+<figure class="topicIcon"><img src="../help-icon.png" alt="" width="30" height="30"></figure>
+<h1>Choose the folders calls may use</h1>
+
+<p>Calls are opt-in by folder. PhoneIO rings on its own only about sessions in a folder you have
+shared, or in a folder inside it.</p>
+
+<p>To manage the folders, choose <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>Projects</strong>. Click the
+<strong>Add Folder…</strong> button (+), or drag folders onto the list. To stop sharing, select
+folders and click the <strong>Remove</strong> button (−).</p>
+
+<p>You can also share the folder of a session from PhoneIO Helper’s panel: click the session, choose
+<strong>Folder</strong> &#9656; <strong>Share Folder with Calls…</strong>, then click <strong>Share Folder</strong>.</p>
+
+<p>A disk, your home folder and any folder that contains it can’t be shared: a call could read
+nearly everything in them. PhoneIO Helper asks before sharing a broad folder, such as Documents,
+Desktop or a hidden folder in your home folder.</p>
+
+<h2>What is sent to OpenAI</h2>
+
+<p>Every call sends the audio of the conversation, your Mac’s name, and any instruction or answer
+drafted in the call. What you say is sent whatever it is about.</p>
+
+<p>For a shared folder, OpenAI also receives:</p>
+
+<ul>
+  <li>the folder’s name and the end of the session’s last message;</li>
+  <li>what the voice agent looks up to answer you: file contents, file names, search results, git
+    status and recent commits, and the session’s recent prompts and answers;</li>
+  <li>the answer from a copy of the session, when the voice agent asks it a question;</li>
+  <li>when a turn finishes, the end of the agent’s answer, which a small OpenAI model reads to decide
+    whether it needs you.</li>
+</ul>
+
+<p>Before text from a session or a file is sent, PhoneIO blanks out what looks like a key, token or
+password, and it refuses to read files that usually hold secrets, such as <code>.env</code> and
+<code>.p8</code> files. This is best effort and can miss things, so don’t share a folder whose
+contents you wouldn’t send to OpenAI.</p>
+
+<h2>What isn’t sent</h2>
+
+<p>Nothing a session wrote and nothing from its files is sent for folders you haven’t shared. You can
+still call about a waiting session there with <strong>Call Me About This</strong>, and pass it an
+instruction.</p>
+
+<p>A session that has worked anywhere outside the folder it is in now is left out of calls. It
+doesn’t show as waiting and doesn’t ring, and nothing it wrote, asked or did earlier is passed
+on.</p>
+
+<div class="seealso">
+  <h2>See also</h2>
+  <ul>
+    <li><a href="ringing.html">When your iPhone rings</a></li>
+    <li><a href="privacy.html">Privacy and crash reports</a></li>
+  </ul>
+</div>
+
+</body>
+</html>

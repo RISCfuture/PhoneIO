@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in PhoneIO doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happened
+      options:
+        - PhoneIO on the iPhone
+        - PhoneIO Helper on the Mac
+        - The phoneio command-line tool
+        - The Claude Code mod or the Codex hooks
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: PhoneIO version
+      description: Shown in PhoneIO ▸ Settings on the iPhone, and in About PhoneIO Helper on the Mac.
+      placeholder: "1.0"
+    validations:
+      required: true
+  - type: input
+    id: os-versions
+    attributes:
+      label: iOS and macOS versions
+      description: Shown in Settings ▸ General ▸ About on the iPhone, and in Apple menu ▸ About This Mac.
+      placeholder: "iOS 27.3, macOS 27.3"
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Coding agent and version
+      description: The output of `claude --version` or `codex --version`.
+      placeholder: "Claude Code 2.1"
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of phoneio doctor
+      description: Run `phoneio doctor` in Terminal and paste what it prints.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Anything else
+      description: >-
+        Screenshots or error text. Please leave out API keys, pairing codes and anything from your
+        projects that you wouldn't post in public.

@@ -1,0 +1,95 @@
+name: Periphery
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  route:
+    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@404aac45b615cb9e43e5b3cd14c38be4d23efafa
+    permissions:
+      contents: read
+
+  periphery:
+    name: Run Periphery
+    needs: route
+    runs-on: ${{ fromJSON(needs.route.outputs.xcode-27) }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable macros
+        run: defaults write com.apple.dt.Xcode IDESkipMacroFingerprintValidation -bool YES
+
+      - name: Record toolchain version
+        id: toolchain
+        run: echo "xcode=$(xcodebuild -version | tr '\n' '-')" >> "$GITHUB_OUTPUT"
+
+      # Index.noindex is deliberately left out: a unit file outlives the source it was built from,
+      # and Periphery would read the strays as live declarations.
+      - name: Cache Xcode build products
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/peri-dd/Build
+            ${{ runner.temp }}/peri-dd/SourcePackages
+          key: derived-periphery-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('**/Package.resolved') }}
+
+      - name: Install Periphery
+        run: brew install periphery-pro/tap/periphery-cli
+
+      # The phone app and the Mac targets build for different platforms into one index store. These
+      # analysis builds never ship, so they are unsigned.
+      - name: Build for indexing
+        run: |
+          set -o pipefail
+          index() {
+            echo "::group::Index $1"
+            xcodebuild build \
+              -project PhoneIO.xcodeproj \
+              -scheme "$1" \
+              -destination "$2" \
+              -parallelizeTargets \
+              -derivedDataPath "$RUNNER_TEMP/peri-dd" \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/peri-dd/SourcePackages" \
+              ARCHS=arm64 \
+              COMPILER_INDEX_STORE_ENABLE=YES \
+              INDEX_ENABLE_DATA_STORE=YES \
+              DEBUG_INFORMATION_FORMAT=dwarf \
+              CODE_SIGNING_ALLOWED=NO \
+              | xcbeautify --renderer github-actions
+            echo "::endgroup::"
+          }
+          index PhoneIO 'generic/platform=iOS Simulator'
+          index "PhoneIO Helper" 'platform=macOS,arch=arm64'
+          index "phoneio CLI" 'platform=macOS,arch=arm64'
+
+      # Periphery is told where the index store and the property lists are, because it cannot find
+      # a local package in a project saved as project.xcproj.
+      - name: Run Periphery
+        env:
+          PERIPHERY_TOKEN: ${{ secrets.PERIPHERY_TOKEN }}
+        run: |
+          cat > "$RUNNER_TEMP/periphery-project.json" <<JSON
+          {
+            "indexstores": ["$RUNNER_TEMP/peri-dd/Index.noindex/DataStore"],
+            "plists": ["$PWD/PhoneIO-Info.plist", "$PWD/PhoneIO Helper-Info.plist"],
+            "xibs": [],
+            "xcdatamodels": [],
+            "xcmappingmodels": [],
+            "test_targets": []
+          }
+          JSON
+          periphery scan --strict --generic-project-config "$RUNNER_TEMP/periphery-project.json"

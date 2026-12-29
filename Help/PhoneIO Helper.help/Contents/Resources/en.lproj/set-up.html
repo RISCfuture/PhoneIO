@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Set up PhoneIO</title>
+  <meta name="AppleTitle" content="Set up PhoneIO">
+  <meta name="description" content="Each step of the Set Up PhoneIO window, in order.">
+  <meta name="keywords" content="set up, setup, install, mod, hooks, claude code, codex, tailscale, check again, uninstall, reinstall">
+  <meta name="robots" content="index, anchor">
+  <link rel="stylesheet" href="phoneio-help.css">
+</head>
+<body>
+<a name="set-up" id="set-up"></a>
+<figure class="topicIcon"><img src="../help-icon.png" alt="" width="30" height="30"></figure>
+<h1>Set up PhoneIO</h1>
+
+<p>The <strong>Set Up PhoneIO</strong> window takes you through four steps and shows how each one stands.
+It opens when PhoneIO Helper starts, until you have finished every step once. To open it yourself,
+click PhoneIO Helper’s icon in the menu bar, click the gear, then choose
+<strong>Set Up PhoneIO…</strong>.</p>
+
+<p>The first time a window opens, PhoneIO Helper may ask <strong>Send Crash Reports?</strong> See
+<a href="privacy.html">Privacy and crash reports</a>.</p>
+
+<h2>1. Connect Claude Code and Codex</h2>
+
+<p>Click <strong>Install…</strong>. Before anything is written, a sheet shows the changes to your
+settings files. Read them, then click <strong>Install</strong>, or <strong>Cancel</strong> to leave
+everything as it is.</p>
+
+<ul>
+  <li>The PhoneIO mod for Claude Code is copied into <code>~/.phoneio</code>.</li>
+  <li>In <code>~/.claude/settings.json</code>, the mod’s folder is added to
+    <code>CLAUDE_CODE_PLUGIN_DIRS</code> under <code>env</code>.</li>
+  <li>In <code>~/.codex/hooks.json</code>, one command hook is added to each of the
+    <code>SessionStart</code>, <code>UserPromptSubmit</code>, <code>Stop</code>,
+    <code>Interrupt</code> and <code>SessionEnd</code> events. It reports the event to PhoneIO Helper.
+    The hooks you already have are kept.</li>
+</ul>
+
+<p>Then start a new Claude Code session, and in Codex run <code>/hooks</code> once to trust the
+PhoneIO hooks. The step reminds you: click <strong>Copy /hooks</strong> to copy the command, or
+<strong>Dismiss</strong> to put the reminder away. Sessions that were already running don’t report to PhoneIO until you start them
+again.</p>
+
+<h2>2. Add an OpenAI API key</h2>
+
+<p>Click <strong>Add Key…</strong>. See <a href="openai-key.html">Add your OpenAI API key</a>.</p>
+
+<h2>3. Pair your iPhone</h2>
+
+<p>Click <strong>Pair…</strong>. See <a href="pairing.html">Pair your iPhone</a>. Your iPhone rings
+through PhoneIO’s relay, so you don’t need an Apple push key; to use one of your own, see
+<a href="push-key.html">Use your own push key</a>.</p>
+
+<p>There is nothing to set up for the connection between your iPhone and your Mac. If
+<a href="https://tailscale.com">Tailscale</a> is installed and connected on this Mac, PhoneIO Helper
+publishes its phone link to your own devices by itself, over HTTPS on port 8443 of this Mac’s
+Tailscale name, and tells your iPhone the address. If that port already serves something else in
+Tailscale, it is left alone and the relay is used.</p>
+
+<h2>4. Share a project folder</h2>
+
+<p>Click <strong>Choose Folder…</strong> and choose one or more project folders. See
+<a href="projects.html">Choose the folders calls may use</a>.</p>
+
+<h2>When you’re done</h2>
+
+<p>The window says <strong>PhoneIO is ready</strong>. To try it, run <code>phoneio call</code> in
+Terminal (see <a href="command-line.html">Use the phoneio command</a>): your iPhone rings with a test
+call.</p>
+
+<p>Click <strong>Check Again</strong> after changing something outside the window. A step you’ve
+finished can be revisited with <strong>Replace…</strong>, <strong>Manage…</strong> or
+<strong>Show Folders…</strong>. On the first step, the <strong>Manage</strong> menu has
+<strong>Reinstall…</strong>, and <strong>Uninstall…</strong>, which takes the mod and hooks out again;
+see <a href="troubleshooting.html">If something goes wrong</a>.</p>
+
+<div class="seealso">
+  <h2>See also</h2>
+  <ul>
+    <li><a href="openai-key.html">Add your OpenAI API key</a></li>
+    <li><a href="pairing.html">Pair your iPhone</a></li>
+  </ul>
+</div>
+
+</body>
+</html>

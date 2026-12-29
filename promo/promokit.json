@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/xcuipromokit/schema/promokit.schema.json",
+  "app": "PhoneIO",
+  "project": "../PhoneIO.xcodeproj",
+  "scheme": "PhoneIO",
+  "locales": [
+    "en-US"
+  ],
+  "brand": {
+    "css": "brand.css",
+    "assets": [
+      "art"
+    ]
+  },
+  "stills": {
+    "test": "PhoneIOUITests/`Store screenshots`/`captures the stills`()",
+    "devices": [
+      "iPhone 18 Pro Max",
+      "iPhone Duo"
+    ],
+    "appearances": [
+      "dark"
+    ]
+  }
+}

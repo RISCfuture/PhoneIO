@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/xcuipromokit/schema/storyboard.schema.json",
+  "screenshots": [
+    {
+      "id": "call",
+      "still": "call",
+      "caption": "call",
+      "theme": "ringing"
+    },
+    {
+      "id": "sessions",
+      "still": "sessions",
+      "caption": "sessions",
+      "theme": "arriving"
+    },
+    {
+      "id": "session",
+      "still": "session",
+      "caption": "session",
+      "theme": "reading"
+    },
+    {
+      "id": "draft",
+      "still": "draft",
+      "caption": "draft",
+      "theme": "sending"
+    },
+    {
+      "id": "risky-draft",
+      "still": "risky-draft",
+      "caption": "risky-draft",
+      "theme": "verifying"
+    }
+  ]
+}

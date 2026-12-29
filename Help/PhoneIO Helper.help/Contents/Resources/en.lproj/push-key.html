@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Use your own push key</title>
+  <meta name="AppleTitle" content="Use your own push key">
+  <meta name="description" content="Ring your iPhone with your own APNs key in place of PhoneIO’s relay.">
+  <meta name="keywords" content="apple, push, apns, p8, key id, team id, bundle id, distribution, developer account, relay, own key">
+  <meta name="robots" content="index, anchor">
+  <link rel="stylesheet" href="phoneio-help.css">
+</head>
+<body>
+<a name="push-key" id="push-key"></a>
+<figure class="topicIcon"><img src="../help-icon.png" alt="" width="30" height="30"></figure>
+<h1>Use your own push key</h1>
+
+<p>Your Mac rings your iPhone through PhoneIO’s relay, which passes rings and notifications on to
+Apple, so you don’t need a push key. If you have built the iPhone app under your own Apple Developer
+team, your Mac can instead send them straight to Apple with your own key. The relay still carries the
+link between your iPhone and your Mac, encrypted end to end, when the two aren’t connected directly.
+You need an App ID for the iPhone app with push notifications enabled, and an Apple Push
+Notifications key, which is a <code>.p8</code> file.</p>
+
+<ol>
+  <li>Create the key on <a href="https://developer.apple.com/account/resources/authkeys/list">Apple’s
+    developer website</a> and download it.</li>
+  <li>Choose <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656;
+    <strong>Calls</strong>, then, under <strong>How your iPhone rings</strong>, click
+    <strong>Use My Own Push Key…</strong>.</li>
+  <li>Beside <strong>Key file</strong>, click <strong>Choose…</strong>, or drag the file there.</li>
+  <li>Enter the <strong>Key ID</strong> and your <strong>Team ID</strong>. If the file still has the
+    name Apple gave it, the Key ID is filled in for you.</li>
+  <li>Check the <strong>Bundle ID</strong> of the iPhone app. It is <code>codes.tim.PhoneIO</code>
+    unless you build the app under your own identifier.</li>
+  <li>Turn on <strong>The iPhone app is signed for distribution</strong> if it is, for example if it
+    came from TestFlight or the App Store. Leave it off for a development build.</li>
+  <li>Click <strong>Save</strong>.</li>
+</ol>
+
+<p>The key is kept in your Mac’s Keychain. To change the key or these details, click
+<strong>Replace…</strong>, choose the key file again and click <strong>Save</strong>.</p>
+
+<h2>Go back to the relay</h2>
+
+<p>Under <strong>Settings…</strong> &#9656; <strong>Calls</strong>, click
+<strong>Use PhoneIO’s Relay</strong>, or run <code>phoneio relay</code> in Terminal. Then open
+PhoneIO on your iPhone while it can reach your Mac.</p>
+
+<h2>Host the relay yourself</h2>
+
+<p>The relay’s source code is in <a href="https://github.com/RISCfuture/PhoneIO">PhoneIO’s
+repository</a>. To use one you host, run <code>phoneio relay --url https://…</code> with its address.
+It only rings an iPhone app signed by the team whose push key it holds. The link between your
+iPhone and your Mac uses the same relay address.</p>
+
+<div class="seealso">
+  <h2>See also</h2>
+  <ul>
+    <li><a href="set-up.html">Set up PhoneIO</a></li>
+    <li><a href="troubleshooting.html">If something goes wrong</a></li>
+  </ul>
+</div>
+
+</body>
+</html>

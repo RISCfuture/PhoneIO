@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Support — PhoneIO</title>
+    <meta name="description" content="Get help with PhoneIO: requirements, what to check when the phone doesn’t ring, call costs, unpairing and removing the hooks." />
+    <link rel="canonical" href="https://riscfuture.github.io/PhoneIO/support.html" />
+    <meta name="author" content="Tim Morgan" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#c5d0ff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11142e" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" type="image/png" href="assets/favicon-64.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PhoneIO" />
+    <meta property="og:url" content="https://riscfuture.github.io/PhoneIO/support.html" />
+    <meta property="og:title" content="Support — PhoneIO" />
+    <meta property="og:description" content="Get help with PhoneIO: requirements, what to check when the phone doesn’t ring, call costs, unpairing and removing the hooks." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Support — PhoneIO" />
+    <meta name="twitter:description" content="Get help with PhoneIO: requirements, what to check when the phone doesn’t ring, call costs, unpairing and removing the hooks." />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="wordmark" href="./">
+          <img src="assets/icon.png" width="30" height="30" alt="" />
+          <span>PhoneIO</span>
+        </a>
+        <nav class="site-nav" aria-label="Sections">
+          <a href="./#how">How it works</a>
+          <a href="./#safety">Privacy and security</a>
+          <a href="./#download">Download</a>
+          <a href="support.html">Support</a>
+        </nav>
+        <a class="btn btn-primary btn-sm" href="https://github.com/RISCfuture/PhoneIO/releases/latest">Download</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <article class="wrap doc">
+        <h1>Support</h1>
+        <p class="doc-date">PhoneIO · Updated January 1, 2027</p>
+
+        <div class="doc-summary">
+          <h2>Getting help</h2>
+          <ul>
+            <li><strong>Open an issue on <a href="https://github.com/RISCfuture/PhoneIO/issues">GitHub</a></strong> for a problem, a question or a request.</li>
+            <li>Report a security problem <a href="https://github.com/RISCfuture/PhoneIO/security/advisories/new">privately</a> instead.</li>
+          </ul>
+        </div>
+
+        <h2>Requirements</h2>
+        <ul>
+          <li>A Mac with macOS 27.3 or later, and an iPhone with iOS 27.3 or later.</li>
+          <li>Claude Code, Codex or both. The Codex CLI must have the <code>codex queue</code> command.</li>
+          <li>Your own OpenAI API key, with a spending limit set on it. Calls are billed to it.</li>
+        </ul>
+        <p>There is no network to set up: the phone reaches your Mac through PhoneIO’s relay, encrypted end to end. <a href="https://tailscale.com">Tailscale</a> is optional. With it on both devices, signed in to the same tailnet with HTTPS certificates enabled, they connect directly.</p>
+
+        <h2>When you report a problem</h2>
+        <p>Please include:</p>
+        <ul>
+          <li>the versions of PhoneIO, PhoneIO Helper, macOS and iOS;</li>
+          <li>whether the session is Claude Code or Codex;</li>
+          <li>what you did and what you expected;</li>
+          <li>what <code>phoneio doctor</code> reports, after removing anything private.</li>
+        </ul>
+        <p>Don’t post an API key, a push key, a pairing code or a session’s contents.</p>
+
+        <h2>The <code>phoneio</code> command</h2>
+        <p>It is inside the helper app. Point a shell alias at it, adjusting the path to where you keep the app:</p>
+        <pre><code>alias phoneio='"/Applications/PhoneIO Helper.app/Contents/Resources/phoneio"'</code></pre>
+
+        <h2>Questions</h2>
+        <details>
+          <summary>The phone doesn’t ring. What do I check?</summary>
+          <p>Run <code>phoneio doctor</code> to check the setup, <code>phoneio away</code> to see why the phone would or wouldn’t ring, and <code>phoneio call</code> to place a test call. Then check that:</p>
+          <ul>
+            <li>PhoneIO Helper is running;</li>
+            <li>the phone is paired. If it is and still doesn’t ring, open PhoneIO on the iPhone while it can reach the Mac;</li>
+            <li>if you use your own push key, it was imported for the right push service: for an app signed for distribution, with <code>--production</code>;</li>
+            <li>the Mac is awake and online;</li>
+            <li>the session’s folder is shared (<code>phoneio projects list</code>);</li>
+            <li>it isn’t quiet hours (10 p.m. to 8 a.m. unless you changed them) and the Mac’s microphone isn’t in use;</li>
+            <li>today’s calls haven’t reached the daily spending limit (<code>phoneio spending</code>);</li>
+            <li>in Codex, you have trusted the PhoneIO hooks with <code>/hooks</code>.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>When does a session ring the phone?</summary>
+          <p>When it is waiting in a shared folder, its last answer asks a question or says it is blocked, and you are away. By default that means the screen has been locked or asleep with the turn finished for 90 seconds and no input for 60; or the screen is unlocked with no input for 5 minutes. After <code>phoneio leaving</code> or <code>/call-me</code>, locking the screen, the display sleeping or 20 seconds without input is enough. A turn rings once.</p>
+        </details>
+        <details>
+          <summary>What does a call cost?</summary>
+          <p>OpenAI bills your key: the voice by the minute while a call is connected, and the model behind it by the token. The helper estimates what each call used and stops placing calls for the day at your daily limit, $5 unless you change it under <strong>Settings…</strong> &#9656; <strong>Calls</strong> &#9656; <strong>Daily limit</strong> in the helper’s menu. The estimate covers calls only, not the small model that judges finished turns, so set a limit in your OpenAI account too. A copy of a session, when the voice agent consults one, uses your Claude or Codex plan.</p>
+        </details>
+        <details>
+          <summary>Why can’t the voice agent tell me what the session needs?</summary>
+          <p>Calls draw only on folders you have shared. Add one with <code>phoneio projects add ~/path/to/project</code>. A session that has worked outside its shared folder is also left out. And the copy of a session is asked only when the helper watched the session start fresh, not resumed.</p>
+        </details>
+        <details>
+          <summary>Why didn’t a Codex question ring?</summary>
+          <p>Codex reports finished turns only. A Codex session that stops to ask a multiple-choice question isn’t reported until its turn ends, so PhoneIO can’t answer that question for you.</p>
+        </details>
+        <details>
+          <summary>How do I unpair?</summary>
+          <p>Run <code>phoneio unpair</code> on the Mac to disconnect the paired phone. In the phone app, open Settings and tap <strong>Unpair This Mac…</strong> to forget the Mac.</p>
+        </details>
+        <details>
+          <summary>How do I remove the hooks?</summary>
+          <p>Run <code>phoneio uninstall</code>, or choose <strong>Set Up PhoneIO…</strong> from the helper’s menu and click <strong>Uninstall…</strong>. It removes the Claude Code mod and the Codex hook, leaves your other hooks, and shows the change for you to approve first.</p>
+        </details>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="footer-links">
+          <a href="./">Home</a>
+          <a href="https://github.com/RISCfuture/PhoneIO/releases/latest">Download</a>
+          <a href="https://github.com/RISCfuture/PhoneIO">Source</a>
+          <a href="https://github.com/RISCfuture/PhoneIO/issues">Report a problem</a>
+          <a href="support.html">Support</a>
+          <a href="privacy.html">Privacy</a>
+        </p>
+        <p class="disclaimer">PhoneIO is an independent app. It isn’t affiliated with, endorsed by or
+          supported by Anthropic, OpenAI, Apple or Tailscale. Their product names are their
+          trademarks.</p>
+        <p>© 2026 Tim Morgan</p>
+      </div>
+    </footer>
+  </body>
+</html>

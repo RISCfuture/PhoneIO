@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Use the phoneio command</title>
+  <meta name="AppleTitle" content="Use the phoneio command">
+  <meta name="description" content="Install the command-line tool, and what each command does.">
+  <meta name="keywords" content="phoneio, terminal, command line, cli, doctor, away, call, rehearse, transcript, install">
+  <meta name="robots" content="index, anchor">
+  <link rel="stylesheet" href="phoneio-help.css">
+</head>
+<body>
+<a name="command-line" id="command-line"></a>
+<figure class="topicIcon"><img src="../help-icon.png" alt="" width="30" height="30"></figure>
+<h1>Use the phoneio command</h1>
+
+<h2>Install it</h2>
+
+<ol>
+  <li>Choose <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>General</strong>.</li>
+  <li>Beside <strong>Command-line tool</strong>, click <strong>Install…</strong>.</li>
+  <li>Choose a folder on your <code>PATH</code>, then click <strong>Install</strong>.</li>
+</ol>
+
+<p>If the folder needs administrator access, PhoneIO Helper shows a command. Click
+<strong>Copy</strong> and run it in Terminal. Once installed, <strong>Show in Finder</strong> shows
+where the command is.</p>
+
+<p>PhoneIO Helper must be open for every command except <code>install</code> and
+<code>uninstall</code>.</p>
+
+<h2>Commands</h2>
+
+<p>Type <code>phoneio</code> before each. A session’s <code>&lt;key></code> is the name
+<code>phoneio sessions</code> prints, such as <code>claude:…</code> or <code>codex:…</code>.</p>
+
+<table class="options">
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>sessions</code></td><td>Lists the sessions PhoneIO Helper is watching.</td></tr>
+  <tr><td><code>reply [--session &lt;key>] "…"</code></td><td>Starts a new turn in a session without a call.</td></tr>
+  <tr><td><code>call [--session &lt;key>]</code></td><td>Rings your iPhone now and prints what is said.</td></tr>
+  <tr><td><code>rehearse [--session &lt;key>] [--locked] "…" "…"</code></td><td>Tries a call without the iPhone: speaks your lines to the voice agent and prints what is said. It is billed like a call, and an instruction you confirm in it reaches the session.</td></tr>
+  <tr><td><code>transcript</code></td><td>Prints what was said in the latest call.</td></tr>
+  <tr><td><code>pair [--local]</code></td><td>Shows the pairing code. <code>--local</code> pairs an iOS Simulator on this Mac.</td></tr>
+  <tr><td><code>unpair</code></td><td>Disconnects the paired phone.</td></tr>
+  <tr><td><code>projects [list]</code></td><td>Lists the shared folders.</td></tr>
+  <tr><td><code>projects add [&lt;folder>]</code></td><td>Shares a folder; the current folder when you name none.</td></tr>
+  <tr><td><code>projects remove [&lt;folder>]</code></td><td>Stops sharing a folder.</td></tr>
+  <tr><td><code>leaving</code></td><td>Says you’re leaving the Mac.</td></tr>
+  <tr><td><code>back</code></td><td>Says you’re back.</td></tr>
+  <tr><td><code>away</code></td><td>Shows whether you count as away, and why your iPhone would or wouldn’t ring.</td></tr>
+  <tr><td><code>spending</code></td><td>Shows what today’s calls used and roughly cost.</td></tr>
+  <tr><td><code>keys openai [--env-file &lt;file>]</code></td><td>Stores the OpenAI key, read from standard input or from the file.</td></tr>
+  <tr><td><code>keys push --key-file &lt;file> --key-id &lt;id> --team-id &lt;id> [--app-id &lt;id>] [--production]</code></td><td>Stores your own Apple push key, used in place of the relay.</td></tr>
+  <tr><td><code>relay [--url &lt;address>]</code></td><td>Rings through PhoneIO’s relay, or the one you host at the address.</td></tr>
+  <tr><td><code>install [--skip-claude] [--skip-codex] [--yes]</code></td><td>Adds the mod and hooks, after showing the changes.</td></tr>
+  <tr><td><code>uninstall [--yes]</code></td><td>Takes them out again, after showing the changes.</td></tr>
+  <tr><td><code>doctor</code></td><td>Checks that PhoneIO Helper, the mod, the hooks, the OpenAI key, a way to ring (a relay or your own push key) and the paired iPhone are in place, and says whether the iPhone reaches the Mac through the relay, or through Tailscale or the relay.</td></tr>
+</table>
+
+<div class="seealso">
+  <h2>See also</h2>
+  <ul>
+    <li><a href="menu-bar.html">The menu bar item</a></li>
+    <li><a href="troubleshooting.html">If something goes wrong</a></li>
+  </ul>
+</div>
+
+</body>
+</html>

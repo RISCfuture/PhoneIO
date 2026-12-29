@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PhoneIO Helper Help</title>
+  <meta name="AppleTitle" content="PhoneIO Helper Help">
+  <meta name="description" content="Set up PhoneIO, and find out why your iPhone did or didn’t ring.">
+  <meta name="keywords" content="phoneio, phoneio helper, help, contents, welcome, requirements">
+  <meta name="robots" content="index, anchor">
+  <link rel="stylesheet" href="phoneio-help.css">
+</head>
+<body>
+<a name="phoneio-helper-help" id="phoneio-helper-help"></a>
+<figure class="topicIcon"><img src="../help-icon.png" alt="" width="30" height="30"></figure>
+<h1>PhoneIO Helper Help</h1>
+
+<p>PhoneIO calls your iPhone when a Claude Code or Codex session on your Mac needs your input and
+you’re away from the screen. A voice agent tells you what the session did and what it needs, answers
+your questions about the project, drafts your reply and reads it back, and then starts the session’s
+next turn with it.</p>
+
+<h2>What you need</h2>
+
+<ul>
+  <li>A Mac with macOS 27.3 or later, running PhoneIO Helper, and an iPhone with iOS 27.3 or later,
+    running PhoneIO.</li>
+  <li>Claude Code, Codex or both. The Codex CLI must have the <code>codex queue</code> command.</li>
+  <li>Your own OpenAI API key, with a spending limit set on it. Calls are billed to it.</li>
+</ul>
+
+<p>There is no network to set up: your iPhone reaches your Mac through PhoneIO’s relay, encrypted end
+to end. <a href="https://tailscale.com">Tailscale</a> is optional. With it on both devices, signed in
+to the same tailnet with HTTPS certificates enabled, they connect directly.</p>
+
+<p>Start with <a href="set-up.html">Set up PhoneIO</a>. To find a topic, browse the contents below,
+or type a word or phrase in the search field.</p>
+
+<div class="toc">
+<section>
+  <h2>Get started</h2>
+  <ul>
+    <li><a href="set-up.html">Set up PhoneIO</a></li>
+    <li><a href="openai-key.html">Add your OpenAI API key</a></li>
+    <li><a href="pairing.html">Pair your iPhone</a></li>
+  </ul>
+</section>
+<section>
+  <h2>Calls</h2>
+  <ul>
+    <li><a href="projects.html">Choose the folders calls may use</a></li>
+    <li><a href="ringing.html">When your iPhone rings</a></li>
+    <li><a href="on-a-call.html">On a call</a></li>
+    <li><a href="spending.html">Spending and the daily limit</a></li>
+  </ul>
+</section>
+<section>
+  <h2>PhoneIO Helper</h2>
+  <ul>
+    <li><a href="menu-bar.html">The menu bar item</a></li>
+    <li><a href="command-line.html">Use the phoneio command</a></li>
+    <li><a href="general-settings.html">Launch at login and general settings</a></li>
+    <li><a href="push-key.html">Use your own push key</a></li>
+    <li><a href="updates.html">Keep PhoneIO Helper up to date</a></li>
+  </ul>
+</section>
+<section>
+  <h2>Safety and help</h2>
+  <ul>
+    <li><a href="privacy.html">Privacy and crash reports</a></li>
+    <li><a href="troubleshooting.html">If something goes wrong</a></li>
+  </ul>
+</section>
+
+<p class="note">PhoneIO is an independent app. It isn’t affiliated with Anthropic, OpenAI, Apple or
+Tailscale. Their product names are their trademarks.</p>
+</div>
+
+</body>
+</html>

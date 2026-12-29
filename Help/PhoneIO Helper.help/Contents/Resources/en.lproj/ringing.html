@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>When your iPhone rings</title>
+  <meta name="AppleTitle" content="When your iPhone rings">
+  <meta name="description" content="The away rules, the warning on your Mac, I’m Leaving, quiet hours and notifications.">
+  <meta name="keywords" content="ring, call, away, locked, idle, warning, i’m here, call now, i’m leaving, quiet hours, microphone, notification, call back, sleep, ringing settings">
+  <meta name="robots" content="index, anchor">
+  <link rel="stylesheet" href="phoneio-help.css">
+</head>
+<body>
+<a name="ringing" id="ringing"></a>
+<figure class="topicIcon"><img src="../help-icon.png" alt="" width="30" height="30"></figure>
+<h1>When your iPhone rings</h1>
+
+<p>Your iPhone rings on its own when all of these are true:</p>
+
+<ul>
+  <li>A Claude Code or Codex session in a <a href="projects.html">shared folder</a> is waiting for
+    you: its last answer asks a question or says it is blocked, or Claude Code is paused on a
+    multiple-choice question.</li>
+  <li>You are away from your Mac.</li>
+  <li>The microphone isn’t in use, and it isn’t quiet hours.</li>
+  <li>Today’s calls haven’t reached the <a href="spending.html">daily limit</a>.</li>
+</ul>
+
+<p>A turn rings once. An unanswered call stops after 45 seconds, and a ringing iPhone stops if you
+return to your Mac or the session no longer needs you. When several sessions wait, one call goes
+through them in turn, the one that has waited longest first.</p>
+
+<h2>When you count as away</h2>
+
+<p>You can change these times under <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>Ringing</strong>.</p>
+
+<table class="options">
+  <tr><th>Situation</th><th>By default you are away when</th></tr>
+  <tr><td>Screen locked or display asleep</td><td>The session finished 90 seconds ago
+    (<strong>After a session finishes</strong>) and there has been no input for 1 minute
+    (<strong>After you last used the Mac</strong>).</td></tr>
+  <tr><td>Screen unlocked</td><td>There has been no input for 5 minutes (<strong>After you last used
+    the Mac</strong>).</td></tr>
+  <tr><td>After <strong>I’m Leaving</strong></td><td>The screen locks, the display sleeps, or there
+    is no input for 20 seconds (<strong>After you choose I’m Leaving</strong>).</td></tr>
+</table>
+
+<h2>The warning on your Mac</h2>
+
+<p>Before ringing, your Mac shows a notification, <strong>Calling your iPhone in 20 seconds</strong>
+(<strong>Warn on this Mac first for</strong> sets how long). Using the Mac during the warning calls
+off the ring, as does clicking the notification or choosing <strong>I’m Here</strong>. Choose
+<strong>Call Me Now</strong> to ring at once. The notification needs your permission; without it you
+see no warning. There is no warning after <strong>I’m Leaving</strong>.</p>
+
+<h2>I’m Leaving</h2>
+
+<p>Before you walk away, turn on <strong>I’m Leaving</strong> in PhoneIO Helper’s panel, type
+<code>/call-me</code> in Claude Code, or run <code>phoneio leaving</code>. To undo it, turn the switch
+off, type <code>/call-me off</code> or run <code>phoneio back</code>. It also ends on its own
+when you use the Mac more than a minute after saying you were leaving.</p>
+
+<h2>Quiet hours</h2>
+
+<p>Your iPhone doesn’t ring on its own from 10 p.m. to 8 a.m. Under
+<strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>Ringing</strong>, change the <strong>Hours</strong>, or turn off
+<strong>Never ring during quiet hours</strong>.</p>
+
+<p>Quiet hours and the microphone rule apply to calls PhoneIO places on its own. A call you ask for,
+with <strong>Call Me Now</strong> or <code>phoneio call</code>, rings regardless.</p>
+
+<h2>Do Not Disturb</h2>
+
+<p>Turn on <strong>Do Not Disturb</strong> in PhoneIO Helper’s panel to be left alone: your iPhone
+neither rings nor gets a notification, at any hour, until you turn it off. It stays on when the
+helper restarts. Sessions that need you keep waiting, and the phone rings for them, if you are
+still away, once you turn it off. A call you ask for still rings.</p>
+
+<p>Quitting PhoneIO Helper also stops every call and notification. Claude Code and Codex carry on
+as usual without it, and sessions report to the helper again once it is open.</p>
+
+<p>A Focus on your iPhone that silences calls stops the ring there. PhoneIO then sends one
+notification for that turn, which the Focus delivers quietly, and doesn’t ring for it again.</p>
+
+<h2>What notifies instead of ringing</h2>
+
+<p>Your iPhone gets a notification rather than a call, once you are away, when:</p>
+
+<ul>
+  <li>a session in a shared folder finished its work and asks nothing, if you turn on
+    <strong>Notify my iPhone when a session finishes and asks nothing</strong> under
+    <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>Ringing</strong>;</li>
+  <li>a session needs you during quiet hours, or while the Mac’s microphone is in use. It can still
+    ring once that ends, if it is still waiting.</li>
+</ul>
+
+<p>After a call you answered, your iPhone is left alone for half a minute before it rings again,
+and it doesn’t ring about a session you heard about in that call and chose to leave as it is.</p>
+
+<p>You also get a notification when you miss or decline a call. Except for finished work, the
+notification has a <strong>Call Back</strong> button.</p>
+
+<p>While a session waits for its call, PhoneIO Helper keeps your Mac from going to sleep for lack of
+input, for up to an hour on battery power.</p>
+
+<div class="seealso">
+  <h2>See also</h2>
+  <ul>
+    <li><a href="on-a-call.html">On a call</a></li>
+    <li><a href="menu-bar.html">The menu bar item</a></li>
+    <li><a href="troubleshooting.html">If something goes wrong</a></li>
+  </ul>
+</div>
+
+</body>
+</html>

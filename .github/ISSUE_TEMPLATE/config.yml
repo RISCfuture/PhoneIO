@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Support and help
+    url: https://riscfuture.github.io/PhoneIO/support.html
+    about: Questions about setting up and using PhoneIO.
+  - name: Report a security vulnerability
+    url: https://github.com/RISCfuture/PhoneIO/security/advisories/new
+    about: Report vulnerabilities privately, not in a public issue.

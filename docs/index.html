@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PhoneIO: your coding agent calls you</title>
+    <meta name="description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac needs your answer, so you can talk it through and reply by voice." />
+    <link rel="canonical" href="https://riscfuture.github.io/PhoneIO/" />
+    <meta name="author" content="Tim Morgan" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#c5d0ff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11142e" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script>document.documentElement.classList.add("js");</script>
+    <script src="story.js" defer></script>
+    <link rel="icon" type="image/png" href="assets/favicon-64.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PhoneIO" />
+    <meta property="og:url" content="https://riscfuture.github.io/PhoneIO/" />
+    <meta property="og:title" content="PhoneIO: your coding agent calls you" />
+    <meta property="og:description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac needs your answer, so you can talk it through and reply by voice." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="PhoneIO: your coding agent calls you" />
+    <meta name="twitter:description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac needs your answer, so you can talk it through and reply by voice." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "PhoneIO",
+        "url": "https://riscfuture.github.io/PhoneIO/",
+        "description": "Rings your iPhone when a Claude Code or Codex session on your Mac needs your answer.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS 27.3 or later, iOS 27.3 or later",
+        "author": { "@type": "Person", "name": "Tim Morgan", "url": "https://github.com/RISCfuture" },
+        "downloadUrl": "https://github.com/RISCfuture/PhoneIO/releases/latest"
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <svg class="sprite" width="0" height="0" aria-hidden="true">
+      <symbol id="icon-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+      <symbol id="icon-phone-off" viewBox="0 0 24 24"><path d="M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272"/> <path d="M22 2 2 22"/> <path d="M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473"/></symbol>
+      <symbol id="icon-mic-off" viewBox="0 0 24 24"><path d="M12 19v3"/> <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/> <path d="M16.95 16.95A7 7 0 0 1 5 12v-2"/> <path d="M18.89 13.23A7 7 0 0 0 19 12v-2"/> <path d="m2 2 20 20"/> <path d="M9 9v3a3 3 0 0 0 5.12 2.12"/></symbol>
+      <symbol id="icon-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/> <path d="M16 9a5 5 0 0 1 0 6"/> <path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+      <symbol id="icon-scan-face" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/> <path d="M17 3h2a2 2 0 0 1 2 2v2"/> <path d="M21 17v2a2 2 0 0 1-2 2h-2"/> <path d="M7 21H5a2 2 0 0 1-2-2v-2"/> <path d="M8 14s1.5 2 4 2 4-2 4-2"/> <path d="M9 9h.01"/> <path d="M15 9h.01"/></symbol>
+      <symbol id="icon-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/> <path d="M12 9v4"/> <path d="M12 17h.01"/></symbol>
+    </svg>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="wordmark" href="./">
+          <img src="assets/icon.png" width="30" height="30" alt="" />
+          <span>PhoneIO</span>
+        </a>
+        <nav class="site-nav" aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#mac">On your Mac</a>
+          <a href="#safety">Privacy and security</a>
+          <a href="#download">Download</a>
+          <a href="#faq">Questions</a>
+        </nav>
+        <a class="btn btn-primary btn-sm" href="https://github.com/RISCfuture/PhoneIO/releases/latest">Download</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="story story-phone" data-story>
+        <div class="wrap story-inner">
+          <div class="story-opening" data-scene="4" data-intro="1.5 2 3 4">
+            <h1>Your coding agent calls you.</h1>
+            <p class="lede">
+              When a Claude Code or Codex session on your Mac needs your answer and you’re away from
+              the screen, PhoneIO rings your iPhone. A voice agent tells you what the session needs,
+              answers your questions about the project, drafts your reply and, once you confirm it,
+              sends it back so the session continues.
+            </p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href="https://github.com/RISCfuture/PhoneIO/releases/latest">Download PhoneIO Helper</a>
+              <a class="btn" href="#how">See how it works</a>
+            </div>
+            <p class="fine">
+              Requires macOS 27.3, iOS 27.3 and your own OpenAI API key.
+            </p>
+          </div>
+
+          <div class="story-stage" data-stage aria-hidden="true">
+            <div class="device">
+              <div class="screen">
+                <div class="scr scr-ring" data-from="1" data-until="1">
+                  <img src="assets/icon.png" width="72" height="72" alt="" />
+                  <p class="scr-title">PhoneIO</p>
+                  <p class="scr-sub">Website needs an answer</p>
+                  <div class="ring-actions">
+                    <span class="orb orb-end"><svg class="icon"><use href="#icon-phone-off" /></svg></span>
+                    <span class="orb orb-answer"><svg class="icon"><use href="#icon-phone" /></svg></span>
+                  </div>
+                </div>
+
+                <div class="scr scr-call on" data-from="1.5" data-until="7">
+                  <p class="scr-title">
+                    <span class="swap on" data-from="1.5" data-until="6">Website</span>
+                    <span class="swap" data-from="7" data-until="7">Weather</span>
+                  </p>
+                  <p class="scr-sub">PhoneIO on a call</p>
+                  <div class="captions">
+                    <p class="cap on" data-from="2" data-until="6"><small>PhoneIO</small>Hi, it’s PhoneIO. The website’s tests all pass. What should it do next?</p>
+                    <p class="cap you on" data-from="3" data-until="6"><small>You</small>What changed since this morning?</p>
+                    <p class="cap on" data-from="3" data-until="6"><small>PhoneIO</small><span class="lookup">Checked git status</span>Three files: the sessions table, its model and their tests.</p>
+                    <p class="cap you on" data-from="4" data-until="6"><small>You</small>Commit it and deploy to production.</p>
+                    <p class="cap" data-from="7" data-until="7"><small>PhoneIO</small>Next, Weather. It asks which units the forecast should use.</p>
+                  </div>
+                  <div class="draft on" data-from="4" data-until="6">
+                    <div class="draft-open on" data-from="4" data-until="5">
+                      <small>Instruction for Website</small>
+                      <p class="draft-risk"><svg class="icon"><use href="#icon-triangle-alert" /></svg>Affects production</p>
+                      <p>Commit the change and deploy it to production.</p>
+                      <span class="send"><svg class="icon"><use href="#icon-scan-face" /></svg>Send with Face ID</span>
+                    </div>
+                    <p class="draft-sent" data-from="6" data-until="6">Sent to Website</p>
+                  </div>
+                  <div class="faceid" data-from="5" data-until="5"><svg class="icon"><use href="#icon-scan-face" /></svg>Face ID</div>
+                  <div class="call-controls">
+                    <span class="orb"><svg class="icon"><use href="#icon-mic-off" /></svg></span><span class="orb"><svg class="icon"><use href="#icon-volume-2" /></svg></span><span class="orb orb-end"><svg class="icon"><use href="#icon-phone-off" /></svg></span>
+                  </div>
+                </div>
+
+                <div class="scr scr-home" data-from="8" data-until="8">
+                  <p class="home-title">PhoneIO</p>
+                  <p class="home-sub">Connected to Studio</p>
+                  <small>Waiting for You</small>
+                  <div class="rows">
+                    <p><b>Weather</b><span class="waiting">Waiting 3 minutes</span> Claude Code</p>
+                  </div>
+                  <small>Other Sessions</small>
+                  <div class="rows">
+                    <p><b>Website</b>Working, Claude Code</p>
+                    <p><b>Server</b>Working, Codex</p>
+                    <p><b>Scripts</b>Stopped, Codex</p>
+                  </div>
+                  <span class="send"><svg class="icon"><use href="#icon-phone" /></svg>Call the Agent</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="story-beats" id="how">
+            <div class="beat" data-scene="1">
+              <h2>A waiting session rings your iPhone</h2>
+              <p>A session in a folder you share that asks a question or is blocked rings your phone
+                once you’ve left the Mac alone. Finished work never rings.</p>
+            </div>
+            <div class="beat" data-scene="2">
+              <h2>The voice agent says what the session asked</h2>
+              <p>Answer like any call. The voice agent tells you what the session did and what it
+                is waiting for.</p>
+            </div>
+            <div class="beat" data-scene="3">
+              <h2>The agent can read the project</h2>
+              <p>Ask what changed or why. The voice agent can search and read the shared folder, check
+                git status and look back over the session. Its tools only read.</p>
+            </div>
+            <div class="beat" data-scene="4">
+              <h2>Your reply is drafted and read back</h2>
+              <p>Say what you want done. The draft appears on your phone and is read back to you.
+                Nothing goes to the session until you confirm it.</p>
+            </div>
+            <div class="beat" data-scene="5">
+              <h2>Risky instructions need a tap and Face ID</h2>
+              <p>Confirm an ordinary instruction aloud or with a tap. One that deploys, pushes to a
+                shared branch or destroys something for good is marked as risky, and a spoken yes
+                isn’t enough to send it.</p>
+            </div>
+            <div class="beat" data-scene="6">
+              <h2>The instruction goes to the session</h2>
+              <p>The session’s next turn starts with your instruction.</p>
+            </div>
+            <div class="beat" data-scene="7">
+              <h2>One call covers every waiting session</h2>
+              <p>When several sessions wait, one call goes through them in turn.</p>
+            </div>
+            <div class="beat" data-scene="8">
+              <h2>You can also place the call</h2>
+              <p>Use Call the Agent in the phone app, or Call Back on the notification left by a
+                missed call.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="story story-mac band-signal" id="mac" data-story>
+        <div class="wrap story-inner">
+          <div class="story-stage" data-stage aria-hidden="true">
+            <div class="mac">
+              <div class="menubar"><span class="menubar-item"></span><span>Fri 9:41 AM</span></div>
+              <div class="notice" data-from="1" data-until="1">
+                <b>Calling your iPhone in 20 seconds</b>
+                A session in “Website” needs you. Use the Mac to stay here instead.
+              </div>
+              <div class="panel">
+                <p class="panel-head"><img src="assets/icon.png" width="28" height="28" alt="" />
+                  <span><b>PhoneIO</b>
+                    <span class="swap on" data-from="0" data-until="1">Will ring “iPhone” when you step away</span>
+                    <span class="swap" data-from="2" data-until="2">Will ring “iPhone” as soon as you step away</span>
+                    <span class="swap" data-from="3" data-until="3">Won’t ring “iPhone” until quiet hours end at 8 AM</span>
+                    <span class="swap" data-from="4" data-until="4">Today’s calls have reached the daily limit</span>
+                  </span>
+                </p>
+                <p class="toggle"><span>I’m Leaving</span><i data-from="2" data-until="2"></i></p>
+                <p class="toggle"><span>Do Not Disturb</span><i data-from="9" data-until="9"></i></p>
+                <small>Waiting for You</small>
+                <p class="panel-row waiting-row on" data-from="1" data-until="4"><b>Website</b>Which database should I use?</p>
+                <p class="panel-row none" data-from="0" data-until="0">No sessions are waiting</p>
+                <small>Other Sessions</small>
+                <p class="panel-row"><b>Server</b>Working, Codex</p>
+                <p class="panel-row" data-from="0" data-until="0"><b>Website</b>Working, Claude Code</p>
+                <span class="send">Call Me Now</span>
+                <p class="meter">
+                  <span class="meter-track"><i class="on" data-from="4" data-until="4"></i></span>
+                  <span class="swap on" data-from="0" data-until="3">$1.84 of $5.00 spent today</span>
+                  <span class="swap" data-from="4" data-until="4">$5.00 of $5.00 spent today</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="story-beats">
+            <div class="beat" data-scene="0">
+              <h2>PhoneIO Helper runs in the Mac’s menu bar</h2>
+              <p>PhoneIO Helper runs in the menu bar and watches your sessions. A Claude Code mod and
+                a Codex hook report each one to it. A Claude Code multiple-choice question can be
+                answered on the call.</p>
+            </div>
+            <div class="beat" data-scene="1">
+              <h2>The Mac warns you for 20 seconds first</h2>
+              <p>A session stops to ask you something. If you’re away, the Mac warns you for 20
+                seconds, then rings your phone. Use the Mac in that time and it doesn’t ring.</p>
+            </div>
+            <div class="beat" data-scene="2">
+              <h2>You can say that you’re leaving</h2>
+              <p>Turn on I’m Leaving, run <code>phoneio leaving</code>, or type <code>/call-me</code>
+                in Claude Code, and the phone rings without the warning.</p>
+            </div>
+            <div class="beat" data-scene="3">
+              <h2>No calls in quiet hours or while the microphone is in use</h2>
+              <p>The phone never rings on its own while the Mac’s microphone is in use, or during quiet
+                hours: 10 at night to 8 in the morning unless you change them. A call you ask for rings
+                anyway.</p>
+            </div>
+            <div class="beat" data-scene="4">
+              <h2>Calls stop at a daily spending limit</h2>
+              <p>The helper estimates what calls cost and stops placing them for the day at your
+                limit, $5 unless you change it.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section band-panel" id="safety">
+        <div class="wrap checklist-grid">
+          <div class="section-head">
+            <h2>Privacy and security</h2>
+            <p>There’s no PhoneIO account, and calls only cover the project folders you share. The
+              voice agent’s tools only read. Code, not the model, decides whether an instruction is
+              sent, and nothing is sent until you confirm it. Secrets are blanked out
+              on a best-effort basis, which is a safeguard and not a guarantee.</p>
+            <h3>What leaves your devices</h3>
+            <p>Your code and your calls stay between your Mac, your phone and OpenAI. A small relay
+              passes rings and notifications on to Apple, and carries what your Mac and phone say
+              to each other, encrypted end to end, when they aren’t connected directly. See <a href="privacy.html">what leaves your devices</a>.</p>
+          </div>
+          <div class="checklist">
+            <h3>Before anything is sent</h3>
+            <ul>
+              <li>Project folders<span class="response">OPT IN</span></li>
+              <li>Voice agent’s tools<span class="response">READ ONLY</span></li>
+              <li>The draft<span class="response">READ BACK</span></li>
+              <li>Spoken yes<span class="response">PHONE UNLOCKED</span></li>
+              <li>Deploy, push to main, delete<span class="response">TAP AND FACE ID</span></li>
+              <li>Permission prompts<span class="response">AT THE MAC</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="download">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Download</h2>
+            <p>You need both apps, and Claude Code, Codex or both on the Mac. The Codex CLI must have
+              the <code>codex queue</code> command.</p>
+          </div>
+          <ul class="install">
+            <li>
+              <div>
+                <h3>PhoneIO Helper for Mac</h3>
+                <p>Free, signed with Developer ID and downloaded from GitHub. Requires macOS 27.3 or
+                  later.</p>
+              </div>
+              <a class="btn btn-primary" href="https://github.com/RISCfuture/PhoneIO/releases/latest">Download the latest release</a>
+            </li>
+            <li>
+              <div>
+                <h3>PhoneIO for iPhone</h3>
+                <p>From the App Store. Requires iOS 27.3 or later.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>An OpenAI API key</h3>
+                <p>Your own, with a spending limit set on it; OpenAI bills you for calls.</p>
+              </div>
+              <a class="btn" href="support.html">Setup help</a>
+            </li>
+            <li>
+              <div>
+                <h3>Source code</h3>
+                <p>Read it, report a problem, or build it yourself.</p>
+              </div>
+              <a class="btn" href="https://github.com/RISCfuture/PhoneIO">View on GitHub</a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="wrap">
+          <div class="faq">
+          <h2>Questions</h2>
+
+          <h3>How much does it cost?</h3>
+          <p>PhoneIO is free. OpenAI bills your key for calls: the voice by the minute while a call
+            is connected, and the model behind it by the token. By the helper’s
+            estimate, calls come to about 6 cents a minute, 5 for the voice and 1 for the model,
+            so a three-minute call is about 17 cents. A ring nobody answers costs no call time.
+            OpenAI’s bill is the record.</p>
+
+          <h3>Can it approve a permission prompt?</h3>
+          <p>No. Voice can’t approve permission prompts or change permission modes. That is done at
+            the Mac.</p>
+
+          <h3>What goes to OpenAI?</h3>
+          <p>The audio of your calls, and, for folders you share, the session’s last message and
+            what the voice agent looks up. The <a href="privacy.html">privacy policy</a> lists
+            everything.</p>
+
+          <h3>Do I need to be on the same Wi-Fi?</h3>
+          <p>No. There is no network to set up: the phone reaches your Mac through PhoneIO’s relay,
+            encrypted end to end. If both use <a href="https://tailscale.com">Tailscale</a>, signed in
+            to the same tailnet with HTTPS certificates enabled, they connect directly.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="footer-links">
+          <a href="https://github.com/RISCfuture/PhoneIO/releases/latest">Download</a>
+          <a href="https://github.com/RISCfuture/PhoneIO">Source</a>
+          <a href="https://github.com/RISCfuture/PhoneIO/issues">Report a problem</a>
+          <a href="support.html">Support</a>
+          <a href="privacy.html">Privacy</a>
+        </p>
+        <p class="disclaimer">PhoneIO is an independent app. It isn’t affiliated with, endorsed by or
+          supported by Anthropic, OpenAI, Apple or Tailscale. Their product names are their
+          trademarks.</p>
+        <p>© 2026 Tim Morgan</p>
+      </div>
+    </footer>
+  </body>
+</html>

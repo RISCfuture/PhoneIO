@@ -1,0 +1,8 @@
+{
+  "name": "phoneio",
+  "version": "0.1.0",
+  "description": "Reports this session's finished turns to the PhoneIO helper, and starts a new turn with the instruction the helper brings back from a phone call.",
+  "author": {
+    "name": "Tim Morgan"
+  }
+}

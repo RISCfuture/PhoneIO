@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy — PhoneIO</title>
+    <meta name="description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Apple, GitHub and Sentry. There is no PhoneIO account." />
+    <link rel="canonical" href="https://riscfuture.github.io/PhoneIO/privacy.html" />
+    <meta name="author" content="Tim Morgan" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#c5d0ff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11142e" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" type="image/png" href="assets/favicon-64.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PhoneIO" />
+    <meta property="og:url" content="https://riscfuture.github.io/PhoneIO/privacy.html" />
+    <meta property="og:title" content="Privacy — PhoneIO" />
+    <meta property="og:description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Apple, GitHub and Sentry. There is no PhoneIO account." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Privacy — PhoneIO" />
+    <meta name="twitter:description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Apple, GitHub and Sentry. There is no PhoneIO account." />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="wordmark" href="./">
+          <img src="assets/icon.png" width="30" height="30" alt="" />
+          <span>PhoneIO</span>
+        </a>
+        <nav class="site-nav" aria-label="Sections">
+          <a href="./#how">How it works</a>
+          <a href="./#safety">Privacy and security</a>
+          <a href="./#download">Download</a>
+          <a href="support.html">Support</a>
+        </nav>
+        <a class="btn btn-primary btn-sm" href="https://github.com/RISCfuture/PhoneIO/releases/latest">Download</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <article class="wrap doc">
+        <h1>Privacy</h1>
+        <p class="doc-date">PhoneIO and PhoneIO Helper · Effective January 1, 2027</p>
+
+        <div class="doc-summary">
+          <h2>In short</h2>
+          <ul>
+            <li>There is no PhoneIO account.</li>
+            <li>Calls go to OpenAI under your own API key, including your voice and material from the folders you share.</li>
+            <li>Your iPhone and Mac connect directly through Tailscale, or through PhoneIO’s relay, encrypted end to end.</li>
+            <li>Ringing and notifications reach Apple’s push service through PhoneIO’s small relay, or directly with a push key of your own.</li>
+            <li>Crash reports are off unless you agree to them.</li>
+            <li>There is no advertising and no tracking, and no analytics beyond those opt-in reports.</li>
+          </ul>
+        </div>
+
+        <h2>Between your iPhone and your Mac</h2>
+        <p>
+          The two apps talk to each other using a pairing token. The Mac sends your phone the
+          sessions it is watching, with their folders and the agent’s last messages, and the
+          instructions drafted during calls. The phone sends the Mac its name, its push tokens,
+          whether it is unlocked and what you do with a call. A call’s audio is the exception: it
+          goes from your phone straight to OpenAI, and never through PhoneIO’s relay.
+        </p>
+        <p>
+          If both devices use your own <a href="https://tailscale.com">Tailscale</a> network, they
+          talk over it directly. Otherwise they meet at PhoneIO’s relay, the one described
+          <a href="#relay">below</a>. Everything they say to each other there is encrypted end to
+          end: the keys come from the pairing code and a fresh key agreement for every connection,
+          and the relay never holds them. It cannot read your sessions, instructions, drafts or
+          call setup. It can see the network addresses of your Mac and your phone, a random-looking
+          identifier for the pair (derived from the pairing code, which it does not reveal), and
+          the size and timing of messages. It stores none of this. To limit how often it can be
+          asked, it counts connections in memory by the network they come from.
+        </p>
+
+        <h2>What is stored</h2>
+        <ul>
+          <li><strong>On your Mac:</strong> the helper’s settings, the folders you shared, the paired phone’s name, push tokens and relay grant, and a tally of what calls used, in <code>~/.phoneio</code>. Your OpenAI key, your push key if you use one, and the pairing token are in the macOS Keychain.</li>
+          <li><strong>On your iPhone:</strong> the pairing with your Mac, in the iOS Keychain.</li>
+        </ul>
+
+        <h2>What goes to OpenAI</h2>
+        <p>
+          OpenAI receives these under your API key, and handles them under
+          <a href="https://openai.com/policies/">its terms and policies</a> for API use.
+        </p>
+        <p><strong>During a call:</strong></p>
+        <ul>
+          <li>the audio of the conversation, in both directions;</li>
+          <li>your Mac’s name;</li>
+          <li>the instructions or answers drafted in the call.</li>
+        </ul>
+        <p><strong>During a call about a folder you have shared, also:</strong></p>
+        <ul>
+          <li>the folder’s name and the end of the session’s last message;</li>
+          <li>what the voice agent looks up to answer you: file contents, file names, search results, git status and recent commits, and the session’s recent prompts and answers;</li>
+          <li>the answer of a copy of the session, when the voice agent asks it a question. The copy runs through Claude Code or Codex on your Mac, under your own plan with Anthropic or OpenAI.</li>
+        </ul>
+        <p><strong>Outside calls:</strong> when a turn finishes in a shared folder, the helper sends the
+          end of the agent’s answer to a small OpenAI model, to decide whether it needs you.</p>
+        <p>
+          Nothing a session wrote and nothing from its files is sent for folders you haven’t shared,
+          or for a session that has worked outside its shared folder. What you say on a call is sent
+          whatever it is about. Before text from a session or a file is sent, the helper blanks out
+          what looks like a key, token or password, and refuses to read files that usually hold
+          secrets. This is best effort. It can miss things, so don’t share a folder whose contents
+          you wouldn’t send to OpenAI.
+        </p>
+
+        <h2 id="relay">What goes through the relay</h2>
+        <p>
+          The relay is run by PhoneIO’s developer and hosted on <a href="https://fly.io">Fly.io</a>.
+          It holds the Apple push key for the app, and its
+          <a href="https://github.com/RISCfuture/PhoneIO">source code</a> is public. It carries the
+          encrypted messages between your phone and Mac, as described above, and, unless you give
+          the helper a push key of your own, your rings and notifications.
+        </p>
+        <p><strong>For rings and notifications, it receives:</strong></p>
+        <ul>
+          <li>from your iPhone, when it registers: its two push tokens, and whether they are for Apple’s development or production push service;</li>
+          <li>from your Mac, to ring: the grant described below, a random call identifier and the caller name “PhoneIO”;</li>
+          <li>from your Mac, for a notification: the grant, the notification’s title and body, which name the project folder, and the session’s identifier.</li>
+        </ul>
+        <p><strong>It keeps</strong> nothing on disk and has no database. It encrypts the push tokens
+          into a grant and hands that back to your phone, which gives it to your Mac; the Mac presents
+          it with each ring and notification. A grant lasts 30 days and is renewed automatically. To
+          limit how often it can be asked, the relay counts requests in memory: registrations by the
+          network they come from, and rings and notifications by that network and by a hash of the
+          phone’s token.
+          It does not log push tokens or notification text.</p>
+        <p><strong>It never receives</strong> call audio or your OpenAI key, and it cannot read the
+          contents of your sessions or the instructions sent to them.</p>
+        <p><strong>To ring without it,</strong> use a push key from your own Apple Developer account
+          (<strong>Settings…</strong> &#9656; <strong>Calls</strong> &#9656; <strong>Use My Own Push
+          Key…</strong> in the helper), with a phone app signed by your team. Rings and notifications
+          then go straight to Apple. The encrypted messages between your phone and Mac still go
+          through the relay when the two aren’t connected directly. You can also host the relay
+          yourself.</p>
+
+        <h2>What goes through Apple</h2>
+        <p>Pushes reach your phone through Apple’s push service, sent by the relay or, with your own push key, straight from your Mac.</p>
+        <ul>
+          <li><strong>To ring the phone:</strong> a random call identifier and the caller name “PhoneIO”. No project name and no session text.</li>
+          <li><strong>A notification:</strong> the project folder’s name, a fixed sentence saying why you are being notified (for example, that the call wasn’t answered), and an identifier for the session. No session text.</li>
+        </ul>
+
+        <h2>Microphone, camera and Face ID</h2>
+        <p>
+          The microphone is used only during a call. The camera is used only to scan the pairing code
+          on your Mac. Face ID or your passcode confirms instructions that affect production or are
+          hard to undo; iOS does the check on your iPhone, and no biometric data leaves it.
+        </p>
+
+        <h2>Update checks</h2>
+        <p>
+          PhoneIO Helper asks GitHub whether a newer release exists and, if you choose to update,
+          downloads that release from GitHub and installs it. The requests carry nothing about you
+          beyond what any request to GitHub carries, such as your IP address.
+        </p>
+
+        <h2>Crash reports</h2>
+        <p>
+          Crash reports are off until you agree to them. If you do, the apps send a report to
+          <a href="https://sentry.io">Sentry</a> when one of them crashes, hangs or is ended by the
+          system, with a random installation identifier that is not derived from you or your device.
+          File paths, web addresses and email addresses are redacted before a report is sent, and
+          the app’s own files are named without the folder they are in. Reports are built not to include call
+          audio, transcripts, session content or keys. You can change your answer in the app;
+          turning reports off stops them.
+        </p>
+
+        <h2>Removing your data</h2>
+        <p>
+          Unpair the phone before deleting the app. On the Mac, delete the <code>~/.phoneio</code>
+          folder, and delete the <code>codes.tim.PhoneIO.Helper</code> items in Keychain Access. Run
+          <code>phoneio uninstall</code> first to remove the hooks. Data already sent to OpenAI or
+          Sentry is kept according to their policies.
+        </p>
+
+        <h2>Changes and questions</h2>
+        <p>
+          If this policy changes, the date above changes with it. For a question, open an issue on
+          <a href="https://github.com/RISCfuture/PhoneIO/issues">GitHub</a>. Issues are public, so don’t include keys or session
+          contents. The source code is public, so every claim here can be checked against it.
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="footer-links">
+          <a href="./">Home</a>
+          <a href="https://github.com/RISCfuture/PhoneIO/releases/latest">Download</a>
+          <a href="https://github.com/RISCfuture/PhoneIO">Source</a>
+          <a href="https://github.com/RISCfuture/PhoneIO/issues">Report a problem</a>
+          <a href="support.html">Support</a>
+          <a href="privacy.html">Privacy</a>
+        </p>
+        <p class="disclaimer">PhoneIO is an independent app. It isn’t affiliated with, endorsed by or
+          supported by Anthropic, OpenAI, Apple or Tailscale. Their product names are their
+          trademarks.</p>
+        <p>© 2026 Tim Morgan</p>
+      </div>
+    </footer>
+  </body>
+</html>

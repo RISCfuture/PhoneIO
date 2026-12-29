@@ -1,0 +1,31 @@
+PhoneIO calls your iPhone when a Claude Code or Codex session on your Mac needs your input and you’re away from the screen.
+
+PhoneIO is a companion app. It does nothing without PhoneIO Helper, a free, open-source menu bar app for your Mac.
+
+HOW A CALL GOES
+• A session asks a question or is blocked, and you’ve stepped away.
+• Your Mac warns you, then your iPhone rings.
+• A voice agent tells you what the session did and what it needs, and answers your questions about the project.
+• It drafts your reply, shows it on screen and reads it back.
+• You confirm it aloud or with a tap, and your Mac starts the session’s next turn with it.
+
+YOU STAY IN CONTROL
+• Calls draw only on the project folders you share.
+• The voice agent can read your project but cannot change it.
+• Instructions that affect production or are hard to undo, like a deploy or a force push, need Face ID or your passcode.
+• The phone doesn’t ring on its own while a microphone is in use or during quiet hours.
+• A daily spending limit stops further calls once the estimated cost reaches it.
+
+WHAT YOU NEED
+• A Mac with macOS 27.3 and an iPhone with iOS 27.3
+• PhoneIO Helper, from https://github.com/RISCfuture/PhoneIO
+• Claude Code, Codex or both
+• Your own OpenAI API key with a spending limit set on it. OpenAI bills you for calls.
+
+There is no network to set up: your iPhone reaches your Mac through PhoneIO’s relay, encrypted end to end. If both use Tailscale, they connect directly.
+
+Call audio goes to OpenAI. For a shared project, so do the session’s last message and whatever the voice agent looks up to answer you.
+
+Rings and notifications reach Apple through a small open-source relay, which sees your phone’s push tokens and the notification text, including the project folder’s name. The same relay carries what your iPhone and Mac say to each other when they aren’t connected directly. That is encrypted end to end, so the relay can’t read your sessions or instructions, though it sees both devices’ network addresses and the size and timing of messages. It never receives call audio. You need no PhoneIO account.
+
+PhoneIO is not affiliated with or endorsed by Anthropic, OpenAI or Tailscale.
