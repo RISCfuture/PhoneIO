@@ -1,11 +1,13 @@
 public import Foundation
-import HTTPTypes
+public import HTTPTypes
 public import Hummingbird
+public import NIOCore
 import PhoneIORelayProtocol
 
 /// What the relay knows of a request: JSON with ISO 8601 dates, and small bodies only.
-public struct RelayRequestContext: RequestContext {
+public struct RelayRequestContext: RemoteAddressRequestContext {
   public var coreContext: CoreRequestContextStorage
+  public let remoteAddress: SocketAddress?
 
   public var maxUploadSize: Int { 16 * 1024 }
   public var requestDecoder: JSONDecoder { RelayCoding.decoder }
@@ -13,6 +15,7 @@ public struct RelayRequestContext: RequestContext {
 
   public init(source: Source) {
     coreContext = .init(source: source)
+    remoteAddress = source.channel.remoteAddress
   }
 }
 
@@ -20,6 +23,7 @@ public struct RelayRequestContext: RequestContext {
 public struct RelayServer: Sendable {
   private let sealer: GrantSealer
   private let apple: any ApplePushing
+  private let callers: CallerNetworks
   let limits: RelayLimits
   let now: @Sendable () -> Date
   let links: LinkExchange
@@ -27,19 +31,23 @@ public struct RelayServer: Sendable {
   /// - Parameters:
   ///   - sealer: Seals and opens the grants this relay hands out.
   ///   - apple: Where pushes go.
+  ///   - clientAddressField: The header in which the proxy in front of the relay names a client's
+  ///     address; `nil` when clients connect to the relay themselves.
   ///   - limits: How often the relay may be asked for each thing.
   ///   - now: The relay's clock.
   public init(
     sealer: GrantSealer,
     apple: any ApplePushing,
+    clientAddressField: HTTPField.Name? = nil,
     limits: RelayLimits = .standard,
     now: @escaping @Sendable () -> Date = { .now }
   ) {
     self.sealer = sealer
     self.apple = apple
+    callers = CallerNetworks(clientAddressField: clientAddressField)
     self.limits = limits
     self.now = now
-    links = LinkExchange(linkLimit: limits.links.openLinks)
+    links = LinkExchange(limits: limits.links)
   }
 
   public func router() -> Router<RelayRequestContext> {
@@ -47,15 +55,15 @@ public struct RelayServer: Sendable {
     router.get("health") { _, _ in HTTPResponse.Status.ok }
     router.post(RouterPath(Relay.registrationsPath)) { request, context in
       let registration = try await request.decode(as: RelayRegistration.self, context: context)
-      return try await grant(registration, to: request)
+      return try await grant(registration, to: network(of: request, in: context))
     }
     router.post(RouterPath(Relay.ringsPath)) { request, context in
       let ring = try await request.decode(as: RelayRing.self, context: context)
-      return try await pass(on: ring, from: request)
+      return try await pass(on: ring, from: network(of: request, in: context))
     }
     router.post(RouterPath(Relay.noticesPath)) { request, context in
       let notice = try await request.decode(as: RelayNotice.self, context: context)
-      return try await pass(on: notice, from: request)
+      return try await pass(on: notice, from: network(of: request, in: context))
     }
     return router
   }
@@ -64,43 +72,52 @@ public struct RelayServer: Sendable {
 // MARK: - Requests
 
 extension RelayServer {
-  private func grant(_ registration: RelayRegistration, to request: Request) async throws
+  /// The network a request came from, by which the relay limits how much it is asked.
+  func network(of request: Request, in context: some RemoteAddressRequestContext) -> String {
+    callers.network(of: request.headers, from: context.remoteAddress)
+  }
+
+  private func grant(_ registration: RelayRegistration, to network: String) async throws
     -> RelayGrant
   {
     guard registration.isWellFormed else { throw HTTPError(.badRequest) }
-    try await admit(request.callerAddress, through: limits.registrations)
+    try await admit(network, through: limits.registrations)
     return try sealer.seal(registration, at: now())
   }
 
-  private func pass(on ring: RelayRing, from request: Request) async throws -> RelayReceipt {
+  private func pass(on ring: RelayRing, from network: String) async throws
+    -> HTTPResponse.Status
+  {
     guard ring.isWellFormed else { throw HTTPError(.badRequest) }
-    try await admit(request.callerAddress, through: limits.rings.perNetwork)
-    let grant = try open(ring.grant)
-    guard let token = grant.registration.pushToken else { throw HTTPError(.badRequest) }
+    try await admit(network, through: limits.rings.perNetwork)
+    let phone = try open(ring.grant)
+    guard let token = phone.pushToken else { throw HTTPError(.badRequest) }
     try await delivering(to: token, within: limits.rings.perToken) {
       () async throws(ApplePushError) in
       try await apple.ring(
         ring.announcement,
         token: token,
-        environment: grant.registration.environment
+        environment: phone.environment
       )
     }
-    return try receipt(for: grant)
+    return .ok
   }
 
-  private func pass(on notice: RelayNotice, from request: Request) async throws -> RelayReceipt {
+  private func pass(on notice: RelayNotice, from network: String) async throws
+    -> HTTPResponse.Status
+  {
     guard notice.isWellFormed else { throw HTTPError(.badRequest) }
-    try await admit(request.callerAddress, through: limits.notices.perNetwork)
-    let grant = try open(notice.grant)
-    guard let token = grant.registration.alertToken else { throw HTTPError(.badRequest) }
+    try await admit(network, through: limits.notices.perNetwork)
+    let phone = try open(notice.grant)
+    guard let token = phone.alertToken else { throw HTTPError(.badRequest) }
     try await delivering(to: token, within: limits.notices.perToken) {
       () async throws(ApplePushError) in
-      try await apple.notify(notice, token: token, environment: grant.registration.environment)
+      try await apple.notify(notice, token: token, environment: phone.environment)
     }
-    return try receipt(for: grant)
+    return .ok
   }
 
-  private func open(_ sealed: String) throws -> OpenedGrant {
+  private func open(_ sealed: String) throws -> RelayRegistration {
     do {
       return try sealer.open(sealed, at: now())
     } catch {
@@ -130,45 +147,11 @@ extension RelayServer {
       throw HTTPError(.badGateway, message: reason)
     }
   }
-
-  private func receipt(for grant: OpenedGrant) throws -> RelayReceipt {
-    RelayReceipt(renewedGrant: try sealer.renewal(of: grant, at: now()))
-  }
 }
 
 extension RelayGrant: ResponseEncodable {}
-extension RelayReceipt: ResponseEncodable {}
 
 // MARK: - What the relay accepts
-
-extension Request {
-  /// The header in which Fly's proxy names the address a request came from.
-  private static let clientAddressField = HTTPField.Name("Fly-Client-IP")
-
-  /// The network the request came from; one shared name when no proxy says.
-  var callerAddress: String {
-    Self.clientAddressField.flatMap { headers[$0] }?.network ?? "unknown"
-  }
-}
-
-extension String {
-  private static let groupsInAddress = 8
-  private static let groupsInNetwork = 4
-
-  /// The first 64 bits of an IPv6 address, which one subscriber usually holds whole; any other
-  /// address unchanged.
-  fileprivate var network: String {
-    guard contains(":"), !contains(".") else { return self }
-    let halves = split(separator: "::", maxSplits: 1, omittingEmptySubsequences: false)
-    let leading = halves[0].split(separator: ":")
-    let trailing = halves.count > 1 ? halves[1].split(separator: ":") : []
-    let elided = max(0, Self.groupsInAddress - leading.count - trailing.count)
-    return (leading + Array(repeating: "0", count: elided) + trailing)
-      .prefix(Self.groupsInNetwork)
-      .map { String(UInt16($0, radix: 16) ?? 0, radix: 16) }
-      .joined(separator: ":")
-  }
-}
 
 extension String {
   private static let longestToken = 200

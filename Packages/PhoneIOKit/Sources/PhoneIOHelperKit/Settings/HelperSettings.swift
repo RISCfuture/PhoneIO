@@ -38,11 +38,11 @@ public struct HelperSettings: Codable, Sendable, Equatable {
   /// The relay that carries the phone link when the phone can't reach this Mac directly.
   public var linkRelay: URL { relayAddress ?? Relay.standard }
 
-  /// Whether the helper has what it takes to ring the paired phone: the phone's push token and,
-  /// when ringing through a relay, that relay's grant.
+  /// Whether the helper has what it takes to ring the paired phone: a relay's grant when ringing
+  /// through one, and the phone's push token otherwise.
   public var canRingPhone: Bool {
-    guard let phone, phone.pushToken != nil else { return false }
-    return relay == nil || phone.relayGrant != nil
+    guard let phone, phone.takesCalls else { return false }
+    return relay == nil ? phone.pushToken != nil : phone.relayGrant != nil
   }
 
   public init() {
@@ -136,11 +136,19 @@ public struct VoiceConfiguration: Codable, Sendable, Equatable {
 }
 
 extension HelperSettings {
-  /// Rings through a relay in place of a push key, dropping a grant that some other relay issued.
+  /// Takes up a phone's registration, keeping its push tokens only to ring with a push key.
+  mutating func register(_ registration: PhoneRegistration) {
+    let completed = registration.completed(by: phone)
+    phone = relay == nil ? completed : completed.withholdingTokens
+  }
+
+  /// Rings through a relay in place of a push key, dropping the phone's tokens and a grant that
+  /// some other relay issued.
   mutating func ring(through choice: RelayChoice) {
     let relayInUse = relay
     push = nil
     relayAddress = choice.address
+    phone = phone?.withholdingTokens
     if relay != relayInUse { phone = phone?.with(grant: nil) }
   }
 }

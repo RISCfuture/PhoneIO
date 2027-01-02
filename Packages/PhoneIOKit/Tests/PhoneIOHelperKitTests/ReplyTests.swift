@@ -140,6 +140,30 @@ struct `Replying to a session` {
   }
 
   @Test
+  func `purges from disk an instruction that comes due while the helper runs`() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let paths = HelperPaths(directory: directory)
+    let outbox = InstructionOutbox(paths: paths)
+    await outbox.add(
+      .init(
+        id: UUID(),
+        session: RegistryFixture.claude,
+        text: "Use Postgres.",
+        queuedAt: .now - InstructionOutbox.shelfLife + 0.5
+      )
+    )
+    let permissions = try FileManager.default.attributesOfItem(atPath: paths.outbox.path)
+    #expect(permissions[.posixPermissions] as? Int == 0o600)
+
+    let purging = Task { await outbox.keepPurged() }
+    defer { purging.cancel() }
+    while FileManager.default.fileExists(atPath: paths.outbox.path) {
+      try await Task.sleep(for: .milliseconds(50))
+    }
+  }
+
+  @Test
   func `never hands a later command loop an instruction that timed out`() async {
     await fixture.finishTurn("turn-1", in: RegistryFixture.claude)
 

@@ -112,12 +112,18 @@ public struct RelayLimits: Sendable {
 public struct LinkLimits: Sendable {
   /// Room for a call's messages and a phone that keeps trying an absent Mac, and too little to
   /// carry anything else through the relay.
+  ///
+  /// Together the limits keep a relay with 256 MB of memory inside it. `fly.toml` allows for both
+  /// ends of every link, so `openLinks` and its connection limits change together.
   public static var standard: Self {
     .init(
       joins: RateLimiter(limit: 1_200, window: PushLimits.hour),
-      openLinks: 10_000,
-      messageBytes: 1 << 20,
-      bytesPerMinute: 8 << 20
+      openLinks: 1_000,
+      connectionsPerNetwork: 32,
+      messageBytes: 256 << 10,
+      bytesPerMinute: 8 << 20,
+      backlogBytes: 2 << 20,
+      totalBacklogBytes: 64 << 20
     )
   }
 
@@ -127,17 +133,37 @@ public struct LinkLimits: Sendable {
   /// How many links may be open at once.
   public let openLinks: Int
 
+  /// How many connections one network may have open at once, each of them one end of a link.
+  public let connectionsPerNetwork: Int
+
   /// The longest message one end may send the other.
   public let messageBytes: Int
 
   /// How much one end may send the other in a minute.
   public let bytesPerMinute: Int
 
-  public init(joins: RateLimiter, openLinks: Int, messageBytes: Int, bytesPerMinute: Int) {
+  /// How much may wait for one end that is slow to take it.
+  public let backlogBytes: Int
+
+  /// How much may wait for all the ends together.
+  public let totalBacklogBytes: Int
+
+  public init(
+    joins: RateLimiter,
+    openLinks: Int,
+    connectionsPerNetwork: Int,
+    messageBytes: Int,
+    bytesPerMinute: Int,
+    backlogBytes: Int,
+    totalBacklogBytes: Int
+  ) {
     self.joins = joins
     self.openLinks = openLinks
+    self.connectionsPerNetwork = connectionsPerNetwork
     self.messageBytes = messageBytes
     self.bytesPerMinute = bytesPerMinute
+    self.backlogBytes = backlogBytes
+    self.totalBacklogBytes = totalBacklogBytes
   }
 }
 

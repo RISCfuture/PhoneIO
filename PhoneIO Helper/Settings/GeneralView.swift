@@ -34,7 +34,7 @@ private struct CrashReportsSection: View {
         .accessibilityIdentifier("crashReportsToggle")
     } footer: {
       Text(
-        "A report holds crash and diagnostic data and a random identifier for this installation. It never holds what a session or a call said, file paths or keys."
+        "A report holds crash and diagnostic data and a random identifier for this installation. It doesn’t hold what a session or a call said, or keys, and the file paths it recognizes are removed."
       )
     }
   }

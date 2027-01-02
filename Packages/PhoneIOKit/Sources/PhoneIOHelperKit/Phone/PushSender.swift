@@ -15,8 +15,8 @@ public enum PushError: LocalizedError, Equatable {
   case noPhone
   case rejected(reason: String)
 
-  /// The relay holds no grant for the phone that it still honors.
-  case notRegisteredWithRelay
+  /// The helper has neither the phone's push token nor a grant that the relay still honors.
+  case notRegistered
 
   /// Apple no longer delivers to the phone's app.
   case phoneGone
@@ -38,9 +38,9 @@ public enum PushError: LocalizedError, Equatable {
         )
       case .rejected(let reason):
         String(localized: "Apple’s push service refused the request: \(reason)", bundle: .module)
-      case .notRegisteredWithRelay:
+      case .notRegistered:
         String(
-          localized: "The phone hasn’t registered with the relay, or its registration has lapsed.",
+          localized: "The phone hasn’t registered for calls, or its registration has lapsed.",
           bundle: .module
         )
       case .phoneGone:
@@ -56,7 +56,7 @@ public enum PushError: LocalizedError, Equatable {
         String(localized: "Run “phoneio keys push” with your APNs key.", bundle: .module)
       case .noPhone:
         String(localized: "Run “phoneio pair” and open the link on the phone.", bundle: .module)
-      case .notRegisteredWithRelay:
+      case .notRegistered:
         String(
           localized: "Open PhoneIO on the iPhone while it can reach this Mac.",
           bundle: .module
@@ -143,7 +143,7 @@ extension Error {
   /// later: a call was in the way, or there was no phone to send the ring to.
   var leavesTurnToRingLater: Bool {
     switch self as? PushError {
-      case .noPhone, .notRegisteredWithRelay: true
+      case .noPhone, .notRegistered: true
       default: self is CallError
     }
   }

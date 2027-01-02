@@ -18,6 +18,57 @@ struct `Talking about a waiting session` {
     )
   )
 
+  private static let report = "All three files are purged at launch, and the old table is deleted."
+
+  /// A session whose last message is `answer`.
+  private static func waiting(on answer: String) -> SessionSummary {
+    SessionSummary(
+      key: waiting.key,
+      workingDirectory: waiting.workingDirectory,
+      status: .waiting,
+      finishedTurn: FinishedTurn(id: "turn-7", answer: answer, endedAt: .now)
+    )
+  }
+
+  /// A session paused on a question for each label, with one option each.
+  private static func asking(_ questions: [(header: String, option: String)]) -> SessionSummary {
+    let ask = PendingAsk(
+      id: "ask-1",
+      questions: questions.map { header, option in
+        .init(
+          header: header,
+          question: "Which one should we use?",
+          options: [.init(label: option)],
+          allowsSeveral: false
+        )
+      },
+      askedAt: .now
+    )
+    return SessionSummary(
+      key: waiting.key,
+      workingDirectory: waiting.workingDirectory,
+      status: .waiting,
+      finishedTurn: ask.asTurn,
+      ask: ask
+    )
+  }
+
+  private static func emptyHelperFolder() throws -> HelperPaths {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    return HelperPaths(directory: directory)
+  }
+
+  private static func entry(_ text: String, draftedAt: Date) -> DraftLedger.Entry {
+    .init(
+      draft: InstructionDraft(text: text),
+      session: waiting.key,
+      turnID: "turn-7",
+      answers: nil,
+      draftedAt: draftedAt
+    )
+  }
+
   @Test
   func `briefs the voice on a shared project with the agent’s message, less its secrets`()
     async throws
@@ -121,6 +172,75 @@ struct `Talking about a waiting session` {
     #expect(request.turnID == "ask-1")
   }
 
+  @Test(arguments: [
+    (true, "Here’s your answer. Database: Postgres. Hosting: Hetzner. Shall I send it?"),
+    (false, "Here’s your answer. First: Postgres. Second: Hetzner. Shall I send it?")
+  ])
+  func `names the agent’s questions aloud only when the project is shared`(
+    sharesProject: Bool,
+    readBack: String
+  ) async throws {
+    let fixture = try await CallFixture(
+      waiting: Self.asking([("Database", "Postgres"), ("Hosting", "Hetzner")]),
+      sharesProject: sharesProject
+    )
+    let (_, voice) = try await fixture.connectedCall()
+
+    _ = await voice.call(.proposeAnswers, #"{"first":"Postgres","second":"Hetzner"}"#)
+
+    #expect(await voice.readAloud == [readBack])
+  }
+
+  @Test(arguments: [
+    ("Force-push main to overwrite the remote?", "Yes, go ahead.", "hard to undo"),
+    (
+      "\(report)\n\nShall I force-push main now?", "Yes, and then tell me when it is done.",
+      "hard to undo"
+    ),
+    ("I can deploy it to production now.\n\nI’m ready when you are.", "Do it.", "production"),
+    ("I’d force-push main to fix the history.\n\nShall I go ahead?", "Yes.", "hard to undo"),
+    (
+      "1. Deploy it now.\n2. Wait for the review.\n\nWhich should I do?", "Proceed with option 1.",
+      "production"
+    )
+  ])
+  func `takes a tap to agree to something risky the agent asked about`(
+    asked: String,
+    reply: String,
+    risk: String
+  ) async throws {
+    let fixture = try await CallFixture(waiting: Self.waiting(on: asked), sharesProject: false)
+    let (_, voice) = try await fixture.connectedCall()
+
+    #expect(await sendOnYes(reply, over: voice).hasPrefix("Not sent"))
+    #expect(await voice.readAloud.last?.contains(risk) == true)
+    #expect(await fixture.sessions.requests.isEmpty)
+  }
+
+  @Test(arguments: [
+    (
+      "\(report)\n\nIs the Mac reachable from your phone?",
+      "Yes, the Mac is reachable from my phone, and I am talking to you through it right now."
+    ),
+    (
+      "\(report)\n\nI still need to hear whether the Mac is reachable.",
+      "Yes, the Mac is reachable from my phone, and I am talking to you through it right now."
+    ),
+    (
+      "\(report)\n\nWant me to fix the rest the same way?",
+      "Fix the remaining findings, add tests for each, and report what you could not resolve."
+    )
+  ])
+  func `sends a harmless reply on a spoken yes whatever the agent’s report went over`(
+    asked: String,
+    reply: String
+  ) async throws {
+    let fixture = try await CallFixture(waiting: Self.waiting(on: asked), sharesProject: false)
+    let (_, voice) = try await fixture.connectedCall()
+
+    #expect(await sendOnYes(reply, over: voice).hasPrefix("Delivered"))
+  }
+
   @Test
   func `turns to the next waiting session once the first is dealt with, then ends the call`()
     async throws
@@ -194,6 +314,47 @@ struct `Talking about a waiting session` {
   }
 
   @Test
+  func `delivers a draft once when it is tapped while a spoken yes is sending it`() async throws {
+    let fixture = try await CallFixture(waiting: Self.waiting, sharesProject: true)
+    let (call, voice) = try await fixture.connectedCall()
+    _ = await voice.call(.proposeInstruction, #"{"text":"Use Postgres."}"#)
+    let draft = try #require(await fixture.nextMessage()?.draft)
+    await fixture.sessions.whileReplying {
+      await fixture.sessions.whileReplying {}
+      await fixture.phoneSends(.sendTapped(call, draft: draft.id, isAuthenticated: false))
+    }
+
+    voice.emit(.said("Here’s the instruction. Use Postgres. Shall I send it?"))
+    voice.emit(.heard("Yes."))
+    #expect(await voice.call(.sendInstruction).hasPrefix("Delivered"))
+
+    #expect(await fixture.sessions.requests.count == 1)
+    #expect(
+      await fixture.messages(through: .cancelled(call, .instructionSent)) == [
+        .sent(call, draft: draft.id), .cancelled(call, .instructionSent)
+      ]
+    )
+  }
+
+  @Test
+  func `delivers a draft once when its call ends while it is being sent`() async throws {
+    let fixture = try await CallFixture(waiting: Self.waiting, sharesProject: true)
+    let (call, voice) = try await fixture.connectedCall()
+    _ = await voice.call(.proposeInstruction, #"{"text":"Use Postgres."}"#)
+    let draft = try #require(await fixture.nextMessage()?.draft)
+    let tap = PhoneMessage.sendTapped(call, draft: draft.id, isAuthenticated: false)
+    await fixture.sessions.whileReplying {
+      await fixture.sessions.whileReplying {}
+      await fixture.phoneSends(.ended(call, .failed), tap)
+    }
+
+    await fixture.phoneSends(tap)
+
+    #expect(await fixture.sessions.requests.count == 1)
+    #expect(await fixture.nextMessage() == .sent(call, draft: draft.id))
+  }
+
+  @Test
   func `confirms a delivered draft again when its tap is repeated`() async throws {
     let other = SessionSummary(
       key: SessionKey(product: .codex, id: "def"),
@@ -224,12 +385,32 @@ struct `Talking about a waiting session` {
     _ = await voice.call(.proposeInstruction, #"{"text":"Use Postgres."}"#)
     let draft = try #require(await fixture.nextMessage()?.draft)
 
-    await fixture.phoneSends(.sendTapped(call, draft: draft.id, isAuthenticated: false))
+    let tap = PhoneMessage.sendTapped(call, draft: draft.id, isAuthenticated: false)
+    await fixture.phoneSends(tap)
     #expect(await fixture.nextMessage() == .notSent(call, draft: draft.id))
+    await fixture.phoneSends(tap)
+    #expect(await fixture.nextMessage() == .notSent(call, draft: draft.id))
+    #expect(await fixture.sessions.requests.count == 2)
 
     let replaced = UUID()
     await fixture.phoneSends(.sendTapped(call, draft: replaced, isAuthenticated: false))
     #expect(await fixture.nextMessage() == .notSent(call, draft: replaced))
+  }
+
+  @Test(arguments: [true, false])
+  func `quotes why a hook dropped an instruction only for a shared project, less its secrets`(
+    sharesProject: Bool
+  ) async throws {
+    let fixture = try await CallFixture(waiting: Self.waiting, sharesProject: sharesProject)
+    await fixture.sessions.dropReplies(because: "Blocked: .env holds \(Self.fakeKey)")
+    let (_, voice) = try await fixture.connectedCall()
+
+    let result = await sendOnYes("Use Postgres.", over: voice)
+
+    #expect(result.hasPrefix("Not delivered"))
+    #expect(result.contains("Blocked: .env") == sharesProject)
+    #expect(result.contains("hooks turned the instruction down") != sharesProject)
+    #expect(!result.contains(Self.fakeKey))
   }
 
   @Test
@@ -249,6 +430,36 @@ struct `Talking about a waiting session` {
     #expect(await fixture.nextMessage() == .sent(call, draft: draft.id))
     #expect(await fixture.nextMessage() == .sent(call, draft: draft.id))
     #expect(await fixture.sessions.requests.map(\.text) == ["Use Postgres."])
+  }
+
+  @Test
+  func `drops a delivered draft’s text from disk, and still refuses to deliver it twice`()
+    async throws
+  {
+    let paths = try Self.emptyHelperFolder()
+    let entry = Self.entry("Use Postgres.", draftedAt: .now)
+    let ledger = DraftLedger(paths: paths)
+    await ledger.record(entry)
+    #expect(try String(contentsOf: paths.drafts, encoding: .utf8).contains("Use Postgres."))
+
+    #expect(await ledger.beginDelivery(of: entry.draft.id))
+    await ledger.endDelivery(of: entry.draft.id, isDelivered: true)
+
+    #expect(try !String(contentsOf: paths.drafts, encoding: .utf8).contains("Use Postgres."))
+    let restarted = DraftLedger(paths: paths)
+    #expect(await restarted.standing(of: entry.draft.id) == .delivered)
+    #expect(await !restarted.beginDelivery(of: entry.draft.id))
+  }
+
+  @Test
+  func `purges an expired draft from disk without waiting for another one`() async throws {
+    let paths = try Self.emptyHelperFolder()
+    let drafted = Date.now
+    await DraftLedger(paths: paths).record(Self.entry("Use Postgres.", draftedAt: drafted))
+
+    await DraftLedger(paths: paths).purgeExpired(at: drafted + DraftLedger.shelfLife)
+
+    #expect(!FileManager.default.fileExists(atPath: paths.drafts.path))
   }
 
   @Test

@@ -9,25 +9,23 @@ public import PhoneIOCore
  is handed over when its session next asks for a command, unless it has waited too long to still
  be wanted.
  */
-public actor InstructionOutbox {
+public actor InstructionOutbox: ExpiringStore {
   /// How long an instruction is still worth delivering.
   static let shelfLife: TimeInterval = 2 * 60 * 60
 
-  private let file: URL?
+  private let file: PrivateFile<[Entry]>?
   private var loaded: [Entry]?
 
   private var entries: [Entry] {
     if let loaded { return loaded }
-    let entries =
-      file.flatMap { try? Data(contentsOf: $0) }
-      .flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
+    let entries = file?.load() ?? []
     loaded = entries
     return entries
   }
 
   /// Creates an outbox kept in the helper's folder.
   public init(paths: HelperPaths) {
-    file = paths.outbox
+    file = .init(url: paths.outbox)
   }
 
   /// Creates an outbox that keeps nothing on disk, for tests and previews.
@@ -37,9 +35,8 @@ public actor InstructionOutbox {
 
   /// The instructions a helper that quit left undelivered, which are still worth delivering.
   func undelivered(at date: Date = .now) -> [Entry] {
-    let fresh = entries.filter { date.timeIntervalSince($0.queuedAt) < Self.shelfLife }
-    if fresh.count != entries.count { save(fresh) }
-    return fresh
+    purgeExpired(at: date)
+    return entries
   }
 
   /// Takes out what a helper that quit left undelivered, so that it is handed over once at most.
@@ -47,7 +44,7 @@ public actor InstructionOutbox {
   func takeUndelivered(at date: Date = .now) -> [Entry] {
     let left = undelivered(at: date)
     save([])
-    return left.filter { InstructionRisk(of: $0.text) == nil }
+    return left.filter { $0.risk == nil }
   }
 
   func add(_ entry: Entry) {
@@ -59,11 +56,16 @@ public actor InstructionOutbox {
     save(entries.filter { $0.id != id })
   }
 
+  @discardableResult
+  func purgeExpired(at date: Date) -> Date? {
+    let fresh = entries.filter { date.timeIntervalSince($0.queuedAt) < Self.shelfLife }
+    save(fresh)
+    return fresh.map(\.queuedAt).min().map { $0 + Self.shelfLife }
+  }
+
   private func save(_ entries: [Entry]) {
     loaded = entries
-    guard let file else { return }
-    try? JSONEncoder().encode(entries).write(to: file, options: [.atomic, .completeFileProtection])
-    try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+    file?.save(entries.isEmpty ? nil : entries)
   }
 
   /// An instruction on its way to a Claude Code session.
@@ -72,6 +74,20 @@ public actor InstructionOutbox {
     let id: UUID
     let session: SessionKey
     let text: String
+
+    /// The risk the instruction carries as the answer to the turn it was sent for.
+    let risk: InstructionRisk?
     let queuedAt: Date
+
+    init(
+      id: UUID,
+      session: SessionKey,
+      text: String,
+      answering question: String? = nil,
+      queuedAt: Date
+    ) {
+      (self.id, self.session, self.text, self.queuedAt) = (id, session, text, queuedAt)
+      risk = InstructionRisk(of: text, answering: question)
+    }
   }
 }

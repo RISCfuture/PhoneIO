@@ -10,12 +10,6 @@ public enum GrantError: Error, Equatable {
   case expired
 }
 
-/// A grant the relay has opened.
-public struct OpenedGrant: Sendable, Equatable {
-  public let registration: RelayRegistration
-  public let expires: Date
-}
-
 extension String {
   /// Stands for a push token in the relay's counts, without being the token, and the same
   /// however the token's digits are cased.
@@ -27,11 +21,9 @@ extension String {
 /// Seals phones' registrations into grants, and opens them again.
 ///
 /// A grant holds everything the relay needs to reach a phone, so the relay keeps no record of the
-/// phones it serves.
+/// phones it serves. Nor can it take a grant back: one is good until it expires, or until Apple
+/// stops serving the tokens inside it.
 public struct GrantSealer: Sendable {
-  /// How long a grant is honored.
-  public static let lifetime: TimeInterval = 30 * 24 * 60 * 60
-
   /// The length of a sealing key.
   public static let keyByteCount = 32
 
@@ -51,7 +43,7 @@ public struct GrantSealer: Sendable {
   public func seal(_ registration: RelayRegistration, at now: Date) throws -> RelayGrant {
     let contents = Contents(
       registration: registration,
-      expires: now.addingTimeInterval(Self.lifetime)
+      expires: now.addingTimeInterval(RelayGrant.lifetime)
     )
     let box = try ChaChaPoly.seal(
       RelayCoding.encoder.encode(contents),
@@ -61,16 +53,11 @@ public struct GrantSealer: Sendable {
     return RelayGrant(sealed: box.combined.base64EncodedString(), expires: contents.expires)
   }
 
-  public func open(_ sealed: String, at now: Date) throws(GrantError) -> OpenedGrant {
+  /// The registration a grant was sealed for.
+  public func open(_ sealed: String, at now: Date) throws(GrantError) -> RelayRegistration {
     guard let contents = contents(of: sealed) else { throw .unreadable }
     guard contents.expires > now else { throw .expired }
-    return OpenedGrant(registration: contents.registration, expires: contents.expires)
-  }
-
-  /// A fresh grant for a phone whose grant is past half its life, and `nil` for a younger one.
-  public func renewal(of grant: OpenedGrant, at now: Date) throws -> RelayGrant? {
-    guard grant.expires.timeIntervalSince(now) < Self.lifetime / 2 else { return nil }
-    return try seal(grant.registration, at: now)
+    return contents.registration
   }
 
   private func contents(of sealed: String) -> Contents? {

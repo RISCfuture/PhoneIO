@@ -87,7 +87,18 @@ public struct RelayRegistration: Codable, Sendable, Equatable {
 }
 
 /// A relay's leave to ring and notify one phone, in a form only that relay can read.
+///
+/// A relay seals a grant for whoever names the phone's push tokens, and for nobody else. The phone
+/// keeps its tokens from a helper that rings through a relay, so a helper can use the grant it was
+/// given and cannot make it last longer.
 public struct RelayGrant: Codable, Sendable, Equatable {
+  /// How long a relay honors a grant.
+  public static let lifetime: TimeInterval = 30 * 24 * 60 * 60
+
+  /// How old a grant gets before its phone replaces it, which only happens while the phone and its
+  /// helper are in touch.
+  private static let renewalAge: TimeInterval = 24 * 60 * 60
+
   /// The phone's registration, encrypted by the relay.
   public let sealed: String
 
@@ -97,6 +108,11 @@ public struct RelayGrant: Codable, Sendable, Equatable {
   public init(sealed: String, expires: Date) {
     self.sealed = sealed
     self.expires = expires
+  }
+
+  /// Whether the phone should ask for a fresh grant in place of this one.
+  public func isDueForRenewal(at now: Date) -> Bool {
+    expires.timeIntervalSince(now) < Self.lifetime - Self.renewalAge
   }
 }
 
@@ -133,17 +149,6 @@ public struct RelayNotice: Codable, Sendable, Equatable {
     self.body = body
     self.session = session
     self.offersCallBack = offersCallBack
-  }
-}
-
-/// A relay's answer once Apple has accepted a push.
-public struct RelayReceipt: Codable, Sendable, Equatable {
-  /// A grant to use from now on, when the one that was sent is nearing its end.
-  public let renewedGrant: RelayGrant?
-
-  // periphery:ignore - the relay makes these, and the scan does not read the relay
-  public init(renewedGrant: RelayGrant?) {
-    self.renewedGrant = renewedGrant
   }
 }
 

@@ -1,6 +1,7 @@
 import Foundation
 import HTTPTypes
 import HummingbirdTesting
+import NIOCore
 import PhoneIORelayKit
 import PhoneIORelayProtocol
 import Testing
@@ -16,9 +17,9 @@ struct `Grants` {
   func `opens what it sealed until the lifetime is over`() throws {
     let grant = try sealer.seal(RelayFixture.phone, at: now)
 
-    #expect(try sealer.open(grant.sealed, at: now).registration == RelayFixture.phone)
+    #expect(try sealer.open(grant.sealed, at: now) == RelayFixture.phone)
     #expect(throws: GrantError.expired) {
-      try sealer.open(grant.sealed, at: now.addingTimeInterval(GrantSealer.lifetime))
+      try sealer.open(grant.sealed, at: now.addingTimeInterval(RelayGrant.lifetime))
     }
   }
 
@@ -40,18 +41,15 @@ struct `Grants` {
       retiredKeys: [Data(repeating: 1, count: GrantSealer.keyByteCount)]
     )
 
-    #expect(try successor.open(grant.sealed, at: now).registration == RelayFixture.phone)
+    #expect(try successor.open(grant.sealed, at: now) == RelayFixture.phone)
   }
 
   @Test
-  func `renews a grant only once it is past half its life`() throws {
-    let grant = try sealer.open(try sealer.seal(RelayFixture.phone, at: now).sealed, at: now)
+  func `is replaced by the phone well before it expires, and not the moment it is issued`() throws {
+    let grant = try sealer.seal(RelayFixture.phone, at: now)
 
-    #expect(try sealer.renewal(of: grant, at: now.addingTimeInterval(10 * Self.day)) == nil)
-    let renewal = try #require(
-      try sealer.renewal(of: grant, at: now.addingTimeInterval(20 * Self.day))
-    )
-    #expect(renewal.expires > grant.expires)
+    #expect(!grant.isDueForRenewal(at: now.addingTimeInterval(Self.day / 2)))
+    #expect(grant.isDueForRenewal(at: now.addingTimeInterval(2 * Self.day)))
   }
 }
 
@@ -104,7 +102,6 @@ struct `Relay requests` {
       )
       #expect(ring.status == .ok)
       #expect(notice.status == .ok)
-      #expect(try ring.decoded(as: RelayReceipt.self).renewedGrant == nil)
     }
 
     #expect(await fixture.apple.rings == [.init(token: "0a1b2c", environment: .development)])
@@ -114,7 +111,7 @@ struct `Relay requests` {
   @Test
   func `turns away a ring whose grant it did not seal, or that has expired`() async throws {
     let fixture = RelayFixture()
-    let expired = try fixture.grant(sealedAgo: GrantSealer.lifetime)
+    let expired = try fixture.grant(sealedAgo: RelayGrant.lifetime)
 
     try await fixture.exchange { relay in
       for grant in ["not a grant", expired] {
@@ -127,18 +124,16 @@ struct `Relay requests` {
   }
 
   @Test
-  func `hands back a fresh grant with a ring made late in the old one's life`() async throws {
+  func `gives whoever uses a grant nothing to outlast it with`() async throws {
     let fixture = RelayFixture()
-    let grant = try fixture.grant(sealedAgo: GrantSealer.lifetime * 2 / 3)
+    let grant = try fixture.grant(sealedAgo: RelayGrant.lifetime - 60)
 
-    let receipt = try await fixture.exchange { relay in
+    let answer = try await fixture.exchange { relay in
       try await relay.post(Relay.ringsPath, fixture.ring(with: grant))
-        .decoded(as: RelayReceipt.self)
     }
 
-    let renewed = try #require(receipt.renewedGrant)
-    let reopened = try fixture.sealer.open(renewed.sealed, at: RelayFixture.now)
-    #expect(reopened.registration == RelayFixture.phone)
+    #expect(answer.status == .ok)
+    #expect(answer.body.readableBytes == 0)
   }
 
   @Test
@@ -198,6 +193,23 @@ struct `Relay requests` {
     }
 
     #expect(statuses == [.ok, .tooManyRequests, .ok])
+  }
+
+  @Test
+  func `lets no client name its own network when no proxy is trusted`() async throws {
+    let fixture = RelayFixture(registrationsPerHour: 1, trustsProxy: false)
+
+    let statuses = try await fixture.exchange { relay in
+      var statuses: [HTTPResponse.Status] = []
+      for address in ["192.0.2.1", "192.0.2.2"] {
+        statuses.append(
+          try await relay.post(Relay.registrationsPath, RelayFixture.phone, from: address).status
+        )
+      }
+      return statuses
+    }
+
+    #expect(statuses == [.ok, .tooManyRequests])
   }
 
   @Test

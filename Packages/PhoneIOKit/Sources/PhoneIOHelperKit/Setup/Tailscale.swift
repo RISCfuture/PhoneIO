@@ -15,9 +15,20 @@ public struct Tailscale: DirectPathPublishing {
   private let executable: URL?
 
   public init() {
-    executable =
-      CommandLineTools.find(Self.commandName)
-      ?? (FileManager.default.isExecutableFile(atPath: Self.appBinary.path) ? Self.appBinary : nil)
+    self.init(
+      executable: CommandLineTools.find(Self.commandName)
+        ?? (FileManager.default.isExecutableFile(atPath: Self.appBinary.path)
+          ? Self.appBinary : nil)
+    )
+  }
+
+  /// - Parameter executable: The `tailscale` command; `nil` when there is none.
+  init(executable: URL?) {
+    self.executable = executable
+  }
+
+  private static func target(_ loopbackPort: Int) -> String {
+    "http://127.0.0.1:\(loopbackPort)"
   }
 
   /// Serves a loopback port to the tailnet over HTTPS, if it isn't served already, and names
@@ -28,7 +39,7 @@ public struct Tailscale: DirectPathPublishing {
   ///   HTTPS port already serves something else, which is left as it is.
   public func publish(loopbackPort: Int, path: String) async throws -> URL {
     let name = try await machineName()
-    let target = "http://127.0.0.1:\(loopbackPort)"
+    let target = Self.target(loopbackPort)
     let served = try await run(["serve", "status", "--json"], timeout: Self.queryTimeout)
     let isPortServed = served.contains(":\(Self.servedPort)")
     if !(isPortServed && served.contains(target)) {
@@ -42,6 +53,23 @@ public struct Tailscale: DirectPathPublishing {
       throw TailscaleError.notConnected
     }
     return url
+  }
+
+  /// Stops serving the HTTPS port, provided all it serves is this loopback port.
+  ///
+  /// Does nothing without a `tailscale` command, or when the HTTPS port serves something else,
+  /// which is left as it is.
+  ///
+  /// - Throws: ``TailscaleError/failed(_:)`` when `tailscale` cannot say what it serves or cannot
+  ///   stop.
+  public func unpublish(loopbackPort: Int) async throws {
+    guard executable != nil else { return }
+    let served = try JSONDecoder().decode(
+      ServeStatus.self,
+      from: Data(try await run(["serve", "status", "--json"], timeout: Self.queryTimeout).utf8)
+    )
+    guard served.servesOnly(Self.target(loopbackPort), onPort: Self.servedPort) else { return }
+    try await run(["serve", "--https=\(Self.servedPort)", "off"], timeout: Self.serveTimeout)
   }
 
   private func machineName() async throws -> String {
@@ -63,6 +91,38 @@ public struct Tailscale: DirectPathPublishing {
       throw TailscaleError.failed(output.text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
     return output.text
+  }
+
+  /// What `tailscale serve status --json` says is served to the tailnet over HTTP.
+  private struct ServeStatus: Decodable {
+    /// The web servers, each under its name and port.
+    let web: [String: WebServer]?
+
+    func servesOnly(_ target: String, onPort port: Int) -> Bool {
+      let servers = (web ?? [:]).filter { $0.key.hasSuffix(":\(port)") }.values
+      return !servers.isEmpty
+        && servers.allSatisfy { $0.handlers?.values.map(\.proxy) == [target] }
+    }
+
+    enum CodingKeys: String, CodingKey {
+      case web = "Web"
+    }
+
+    struct WebServer: Decodable {
+      let handlers: [String: Handler]?
+
+      enum CodingKeys: String, CodingKey {
+        case handlers = "Handlers"
+      }
+    }
+
+    struct Handler: Decodable {
+      let proxy: String?
+
+      enum CodingKeys: String, CodingKey {
+        case proxy = "Proxy"
+      }
+    }
   }
 
   private struct Status: Decodable {

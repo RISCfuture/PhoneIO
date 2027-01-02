@@ -3,17 +3,37 @@ import Foundation
 /// The confines of one project folder: which paths are inside it, and which of those may be read.
 struct ProjectFolder: Sendable {
   static let maxFileBytes = 1_048_576
-  private static let privateDirectories: Set<String> = [".git", ".ssh"]
-  private static let secretNames: Set<String> = [".env", ".netrc", "credentials.json", "master.key"]
-  private static let secretPrefixes = [".env.", "id_rsa", "id_ed25519"]
-  private static let secretSuffixes = [".p8", ".p12", ".pem", ".key", ".mobileprovision"]
-  private static let templateNames: Set<String> = [".env.example", ".env.template"]
+  private static let privateDirectories: Set<String> = [".git", ".gnupg", ".ssh"]
+
+  /// Globs for the names of files that usually hold secrets, matched without regard to case.
+  private static let secretNameGlobs = [
+    // Environment files.
+    "*.env", ".env.*", ".envrc", ".envrc.*", ".dev.vars", ".dev.vars.*",
+    // Logins and tokens for tools and services.
+    ".authinfo", ".boto", ".dockercfg", ".git-credentials", ".htpasswd", ".my.cnf", ".netrc",
+    ".npmrc", ".pgpass", ".pypirc", ".s3cfg", ".vault-token", "_netrc",
+    "application_default_credentials.json", "client_secret*.json", "credentials.json",
+    "credentials.tfrc.json", "*service-account*.json", "*service_account*.json",
+    "secrets.json", "secrets.yaml", "secrets.yml", "serviceaccountkey.json",
+    "kubeconfig", "kubeconfig.yaml", "kubeconfig.yml", "*.kubeconfig",
+    // Keys, certificates and signing profiles.
+    "id_dsa*", "id_ecdsa*", "id_ed25519*", "id_rsa*", "master.key", "*.jks", "*.key",
+    "*.keystore", "*.mobileprovision", "*.p12", "*.p8", "*.pem", "*.pfx", "*.ppk",
+    // Terraform's state and variables.
+    "*.tfstate", "*.tfstate.*", "*.tfvars", "*.tfvars.json"
+  ]
+
+  /// Secret files whose names are too ordinary to leave out wherever they turn up, as the last
+  /// components of their paths.
+  private static let secretPaths = [
+    ["credentials"], [".docker", "config.json"], [".kube", "config"]
+  ]
+  private static let templateNames: Set<String> = [
+    ".dev.vars.example", ".env.example", ".env.template", ".envrc.example"
+  ]
 
   /// Globs for the entries a search skips.
-  static var secretGlobs: [String] {
-    privateDirectories.sorted() + secretNames.sorted() + secretPrefixes.map { "\($0)*" }
-      + secretSuffixes.map { "*\($0)" }
-  }
+  static var secretGlobs: [String] { privateDirectories.sorted() + secretNameGlobs }
 
   let root: URL
 
@@ -26,8 +46,12 @@ struct ProjectFolder: Sendable {
     guard let name = names.last else { return false }
     if names.contains(where: privateDirectories.contains) { return true }
     if templateNames.contains(name) { return false }
-    return secretNames.contains(name) || secretPrefixes.contains(where: name.hasPrefix)
-      || secretSuffixes.contains(where: name.hasSuffix)
+    return secretNameGlobs.contains { matches(name, glob: $0) }
+      || secretPaths.contains { names.suffix($0.count).elementsEqual($0) }
+  }
+
+  private static func matches(_ name: String, glob: String) -> Bool {
+    unsafe fnmatch(glob, name, 0) == 0
   }
 
   /// The real location of a path, provided it is inside the folder.

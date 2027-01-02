@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Privacy — PhoneIO</title>
-    <meta name="description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Apple, GitHub and Sentry. There is no PhoneIO account." />
+    <meta name="description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Anthropic, Apple, GitHub and Sentry. There is no PhoneIO account." />
     <link rel="canonical" href="https://riscfuture.github.io/PhoneIO/privacy.html" />
     <meta name="author" content="Tim Morgan" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -19,10 +19,10 @@
     <meta property="og:site_name" content="PhoneIO" />
     <meta property="og:url" content="https://riscfuture.github.io/PhoneIO/privacy.html" />
     <meta property="og:title" content="Privacy — PhoneIO" />
-    <meta property="og:description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Apple, GitHub and Sentry. There is no PhoneIO account." />
+    <meta property="og:description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Anthropic, Apple, GitHub and Sentry. There is no PhoneIO account." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Privacy — PhoneIO" />
-    <meta name="twitter:description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Apple, GitHub and Sentry. There is no PhoneIO account." />
+    <meta name="twitter:description" content="What PhoneIO stores, and what it sends to its relay, OpenAI, Anthropic, Apple, GitHub and Sentry. There is no PhoneIO account." />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -52,9 +52,11 @@
           <h2>In short</h2>
           <ul>
             <li>There is no PhoneIO account.</li>
-            <li>Calls go to OpenAI under your own API key, including your voice and material from the folders you share.</li>
+            <li>Calls go to OpenAI under your own API key, including your voice and material from the folders you share. For those folders, the end of an agent’s message can also go to OpenAI when no call is in progress.</li>
+            <li>When the voice agent asks a copy of a session a question, the copy runs through your own Claude Code or Codex, so the question and the session’s conversation go to Anthropic or OpenAI.</li>
             <li>Your iPhone and Mac connect directly through Tailscale, or through PhoneIO’s relay, encrypted end to end.</li>
             <li>Ringing and notifications reach Apple’s push service through PhoneIO’s small relay, or directly with a push key of your own.</li>
+            <li>Your OpenAI key stays on your Mac. The phone never receives it, and it is sent only to OpenAI.</li>
             <li>Crash reports are off unless you agree to them.</li>
             <li>There is no advertising and no tracking, and no analytics beyond those opt-in reports.</li>
           </ul>
@@ -62,29 +64,49 @@
 
         <h2>Between your iPhone and your Mac</h2>
         <p>
-          The two apps talk to each other using a pairing token. The Mac sends your phone the
-          sessions it is watching, with their folders and the agent’s last messages, and the
-          instructions drafted during calls. The phone sends the Mac its name, its push tokens,
+          The two apps talk to each other using a pairing token. The Mac sends your phone all the
+          sessions it is watching, in shared folders or not, with their folders and the agent’s last
+          messages, and the instructions drafted during calls. The phone sends the Mac its name,
+          the relay’s permission to ring it (or its push tokens, if you use a push key of your own),
           whether it is unlocked and what you do with a call. A call’s audio is the exception: it
-          goes from your phone straight to OpenAI, and never through PhoneIO’s relay.
+          goes from your phone straight to OpenAI, never through PhoneIO’s relay, and PhoneIO uses no
+          other server to carry it.
         </p>
         <p>
           If both devices use your own <a href="https://tailscale.com">Tailscale</a> network, they
-          talk over it directly. Otherwise they meet at PhoneIO’s relay, the one described
+          talk over it directly. The helper accepts connections only from the Mac itself, and
+          Tailscale passes your own network’s on to it through port 8443; nothing is opened to the
+          internet. Otherwise the two meet at PhoneIO’s relay, the one described
           <a href="#relay">below</a>. Everything they say to each other there is encrypted end to
           end: the keys come from the pairing code and a fresh key agreement for every connection,
           and the relay never holds them. It cannot read your sessions, instructions, drafts or
-          call setup. It can see the network addresses of your Mac and your phone, a random-looking
-          identifier for the pair (derived from the pairing code, which it does not reveal), and
-          the size and timing of messages. It stores none of this. To limit how often it can be
-          asked, it counts connections in memory by the network they come from.
+          call setup. It can see the network addresses of your Mac and your phone, which of the two
+          is which, a random-looking identifier for the pair (derived from the pairing code, which it
+          does not reveal), and the size and timing of messages. It holds these, and messages it has
+          yet to deliver, in memory while the connection is open, and writes none of them to disk.
         </p>
 
         <h2>What is stored</h2>
+        <p><strong>On your Mac,</strong> in <code>~/.phoneio</code>, a folder only your macOS account can open:</p>
         <ul>
-          <li><strong>On your Mac:</strong> the helper’s settings, the folders you shared, the paired phone’s name, push tokens and relay grant, and a tally of what calls used, in <code>~/.phoneio</code>. Your OpenAI key, your push key if you use one, and the pairing token are in the macOS Keychain.</li>
-          <li><strong>On your iPhone:</strong> the pairing with your Mac, in the iOS Keychain.</li>
+          <li>the helper’s settings, the folders you shared, the paired phone’s name, and the relay’s permission to ring it with a fingerprint of its push tokens (or the tokens themselves, if you use a push key of your own);</li>
+          <li>a daily tally of what calls used, for the last 60 days;</li>
+          <li>instructions drafted in a call and not yet delivered, with any multiple-choice answers, the session they are for and the time. Once one is delivered, only its identifier and the time are kept;</li>
+          <li>instructions on their way to a Claude Code session, until the session takes or refuses them.</li>
         </ul>
+        <p>Your OpenAI key, your push key if you use one, and the pairing token are in the macOS
+          Keychain. What is said on a call is kept in memory only, until the next call or until the
+          helper quits.</p>
+        <p><strong>On your iPhone:</strong> the pairing with your Mac, in the iOS Keychain, and the
+          instructions you were shown that haven’t reached a session, with the call and session they
+          belong to. Those are left out of iCloud and computer backups.</p>
+        <p>The text of an instruction is removed from both devices when it is delivered. One that
+          is never delivered is removed two hours after it was drafted or queued, or the next time
+          PhoneIO runs after that. Discarding an unsent instruction, or hanging up yourself, removes
+          it from your iPhone at once; your Mac can keep its copy for the rest of the two hours.
+          Time Machine and other backups of your Mac can hold a copy taken in the meantime. An
+          instruction that was delivered is also part of the session’s own history in Claude Code or
+          Codex.</p>
 
         <h2>What goes to OpenAI</h2>
         <p>
@@ -94,24 +116,48 @@
         <p><strong>During a call:</strong></p>
         <ul>
           <li>the audio of the conversation, in both directions;</li>
-          <li>your Mac’s name;</li>
-          <li>the instructions or answers drafted in the call.</li>
+          <li>your Mac’s name, and how many other sessions are waiting;</li>
+          <li>the instructions or answers drafted in the call, whether each needs Face ID and why, and whether it was delivered.</li>
         </ul>
         <p><strong>During a call about a folder you have shared, also:</strong></p>
         <ul>
           <li>the folder’s name and the end of the session’s last message;</li>
           <li>what the voice agent looks up to answer you: file contents, file names, search results, git status and recent commits, and the session’s recent prompts and answers;</li>
-          <li>the answer of a copy of the session, when the voice agent asks it a question. The copy runs through Claude Code or Codex on your Mac, under your own plan with Anthropic or OpenAI.</li>
+          <li>the answer of a copy of the session, when the voice agent asks it a question.</li>
         </ul>
-        <p><strong>Outside calls:</strong> when a turn finishes in a shared folder, the helper sends the
-          end of the agent’s answer to a small OpenAI model, to decide whether it needs you.</p>
+        <p><strong>Outside calls:</strong> when a session in a shared folder finishes a turn or stops on
+          a question, the helper can send the last 2,000 characters of the agent’s message to a small
+          OpenAI model, to decide whether it needs you. It does so only when you seem to be away or
+          said you were leaving, Do Not Disturb is off, your iPhone can be rung, and today’s spending
+          limit hasn’t been reached. The request asks OpenAI not to store the response. Otherwise
+          the Mac decides by itself.</p>
         <p>
-          Nothing a session wrote and nothing from its files is sent for folders you haven’t shared,
-          or for a session that has worked outside its shared folder. What you say on a call is sent
-          whatever it is about. Before text from a session or a file is sent, the helper blanks out
-          what looks like a key, token or password, and refuses to read files that usually hold
-          secrets. This is best effort. It can miss things, so don’t share a folder whose contents
-          you wouldn’t send to OpenAI.
+          <strong>For a folder you haven’t shared,</strong> or a session that has worked outside its
+          shared folder, nothing the session wrote and nothing from its files is sent. If you call
+          about one, OpenAI still receives the items in the first list. If the session is paused on
+          a multiple-choice question, OpenAI learns that it is and how many questions there are, not
+          what they say. What you say on a call is sent whatever it is about.
+        </p>
+        <p>
+          <strong>Secrets:</strong> before text from a session or a file is sent, the helper blanks
+          out what looks like a key, token or password. It refuses to read files whose names say
+          they usually hold secrets: environment files such as <code>.env</code>, saved logins such
+          as <code>.netrc</code> and <code>.npmrc</code>, service account files, private keys and
+          keystores, Terraform state and variables, and anything inside <code>.git</code>,
+          <code>.ssh</code> or <code>.gnupg</code>. The names of such files can still appear in a file
+          list or git status. This goes by names and patterns. It is best effort and can miss things,
+          so don’t share a folder whose contents you wouldn’t send to OpenAI.
+        </p>
+
+        <h2>What goes to Anthropic</h2>
+        <p>
+          PhoneIO has no connection of its own to Anthropic. When the voice agent asks a copy of a
+          Claude Code session a question, the helper runs the copy through Claude Code on your Mac,
+          so the question and the session’s conversation go to Anthropic under your own plan, or to
+          the provider you have set Claude Code up to use, as they do when you use it yourself. A
+          copy of a Codex session goes to OpenAI the same way, under your Codex plan. The copy has
+          no tools, and is asked only about a shared folder, and only when the helper saw the
+          session start fresh and work nowhere else.
         </p>
 
         <h2 id="relay">What goes through the relay</h2>
@@ -126,15 +172,27 @@
         <ul>
           <li>from your iPhone, when it registers: its two push tokens, and whether they are for Apple’s development or production push service;</li>
           <li>from your Mac, to ring: the grant described below, a random call identifier and the caller name “PhoneIO”;</li>
-          <li>from your Mac, for a notification: the grant, the notification’s title and body, which name the project folder, and the session’s identifier.</li>
+          <li>from your Mac, for a notification: the grant, the notification’s title and body, which name the shared folder, the session’s identifier, and whether the notification offers to call back.</li>
         </ul>
+        <p>The relay can read these while it passes them on: unlike the messages between your phone
+          and Mac, they aren’t encrypted end to end. The connections to it are encrypted as far as
+          Fly.io’s servers, so Fly.io’s systems handle the same information.</p>
         <p><strong>It keeps</strong> nothing on disk and has no database. It encrypts the push tokens
-          into a grant and hands that back to your phone, which gives it to your Mac; the Mac presents
-          it with each ring and notification. A grant lasts 30 days and is renewed automatically. To
-          limit how often it can be asked, the relay counts requests in memory: registrations by the
-          network they come from, and rings and notifications by that network and by a hash of the
-          phone’s token.
-          It does not log push tokens or notification text.</p>
+          into a grant, which is its permission to ring your phone, and hands that back to your
+          phone, which gives it to your Mac; the Mac presents it with each ring and notification. To
+          limit how often it can be asked, the relay counts connections and requests in memory, by
+          the network they come from and, for rings and notifications, by a hash of the phone’s
+          token. The counts cover an hour at most and are lost when the relay restarts. The relay’s
+          own code does not log push tokens, notification text, network addresses or the pair’s
+          identifier. Fly.io’s handling of its own logs is covered by
+          <a href="https://fly.io/legal/privacy-policy/">its policies</a>.</p>
+        <p><strong>A grant lasts 30 days</strong> from when it was issued, and using it doesn’t
+          extend it. Only your iPhone can get a new one, which it does while it is in touch with
+          your Mac. The relay keeps no list of grants, so it can’t cancel one. Unpairing in the
+          iPhone app stops the phone accepting rings and notifications. If you then pair again, a
+          Mac you paired before, or a copy of its settings, may still be able to ring or notify your
+          iPhone until its grant runs out. A grant does nothing else: it gives no access to your
+          sessions or your Mac.</p>
         <p><strong>It never receives</strong> call audio or your OpenAI key, and it cannot read the
           contents of your sessions or the instructions sent to them.</p>
         <p><strong>To ring without it,</strong> use a push key from your own Apple Developer account
@@ -154,41 +212,94 @@
         <h2>Microphone, camera and Face ID</h2>
         <p>
           The microphone is used only during a call. The camera is used only to scan the pairing code
-          on your Mac. Face ID or your passcode confirms instructions that affect production or are
-          hard to undo; iOS does the check on your iPhone, and no biometric data leaves it.
+          on your Mac. Face ID or your passcode confirms instructions that look risky; iOS does the
+          check on your iPhone, and no biometric data leaves it.
+        </p>
+
+        <h2 id="risk">How risky instructions are caught</h2>
+        <p>
+          Nothing is sent to a session until you confirm it. A spoken yes is enough for an ordinary
+          instruction, if it is short, plain agreement given after the draft was read back, while
+          your iPhone is unlocked (a setting in the helper allows it while locked). A tap with Face
+          ID or your passcode is needed when the words of the instruction, or of what the agent
+          asked, point to one of these:
+        </p>
+        <ul>
+          <li><strong>Affects production:</strong> a deploy, a release, a push or merge that may reach a shared branch, taking a service offline, or turning off a protection such as authentication or tests.</li>
+          <li><strong>Hard to undo:</strong> destroying data or discarding work, exposing or rotating a credential, charging, refunding or paying, messaging groups of people, or closing or deleting many things at once.</li>
+          <li><strong>May be risky:</strong> a command, or text that isn’t plain English.</li>
+        </ul>
+        <p>
+          This is judged by rules about words, not by an understanding of what the agent will go on to
+          do, so it can miss a risky instruction. Listen to the draft, or read it, before you confirm
+          it.
         </p>
 
         <h2>Update checks</h2>
         <p>
-          PhoneIO Helper asks GitHub whether a newer release exists and, if you choose to update,
-          downloads that release from GitHub and installs it. The requests carry nothing about you
-          beyond what any request to GitHub carries, such as your IP address.
+          PhoneIO Helper asks GitHub once a day whether a newer release exists. Under
+          <strong>Settings…</strong> &#9656; <strong>Updates</strong> you can make that hourly, weekly
+          or never. It downloads a release only when you choose to, and installs it only when you click
+          <strong>Install Update</strong>. The requests carry nothing about you beyond what any
+          request to GitHub carries, such as your IP address.
+        </p>
+        <p>
+          Before installing, the helper checks that the new app is intact and signed with Developer
+          ID by the same team, for the same app, as the copy you are running, and that it isn’t an
+          older build. If a check fails, nothing is installed and your current version is left
+          alone. The helper doesn’t itself ask Apple whether the release is notarized or its
+          certificate has been revoked.
         </p>
 
         <h2>Crash reports</h2>
         <p>
           Crash reports are off until you agree to them. If you do, the apps send a report to
           <a href="https://sentry.io">Sentry</a> when one of them crashes, hangs or is ended by the
-          system, with a random installation identifier that is not derived from you or your device.
-          File paths, web addresses and email addresses are redacted before a report is sent, and
-          the app’s own files are named without the folder they are in. Reports are built not to include call
-          audio, transcripts, session content or keys. You can change your answer in the app;
-          turning reports off stops them.
+          system. Sentry sees the IP address a report comes from, as any server does. A report holds:
+        </p>
+        <ul>
+          <li>the app’s version and build, when it started and whether it was in the foreground;</li>
+          <li>the device’s model, processor type and memory, and the version of iOS or macOS;</li>
+          <li>the kind of error, its message and the code that was running;</li>
+          <li>the kind and time of recent events in the app, without their details;</li>
+          <li>a random identifier made on your device and not derived from it or from you.</li>
+        </ul>
+        <p>
+          It doesn’t include the device’s name, language, region, time zone or hardware identifiers,
+          and the apps don’t add call audio, transcripts, session content or keys to it. Web addresses,
+          email addresses and recognizable file paths are removed from error messages before a report is
+          sent. That is best effort: a file or project name on its own, or a short path, can remain. You
+          can change your answer in the app; turning reports off stops them.
         </p>
 
-        <h2>Removing your data</h2>
+        <h2 id="removing">Removing your data</h2>
+        <p>Do these in order:</p>
+        <ol>
+          <li>Unpair in the iPhone app’s Settings, then delete the app. Unpairing removes the pairing from the iPhone’s Keychain, which deleting the app may not do.</li>
+          <li>On the Mac, unpair, then run <code>phoneio uninstall</code>. It removes the Claude Code mod, the Codex hooks, and any unsent drafts and instructions, and keeps your settings and keys.</li>
+          <li>Turn off <strong>Launch at login</strong>, quit PhoneIO Helper and move it to the Trash. Delete the <code>phoneio</code> link if you installed one.</li>
+          <li>Delete the <code>~/.phoneio</code> folder, which holds your settings, shared folders, the phone’s name, its grant and the tally of calls.</li>
+          <li>In Keychain Access, delete the <code>codes.tim.PhoneIO.Helper</code> items: your OpenAI key, your push key and the pairing token.</li>
+          <li>In <code>~/Library</code>, delete <code>Preferences/codes.tim.PhoneIO.Helper.plist</code>, which holds your answer about crash reports and the random identifier, and the <code>codes.tim.PhoneIO.Helper</code> items in <code>Caches</code> and <code>HTTPStorages</code>.</li>
+          <li>macOS keeps its own crash logs, as <code>PhoneIO Helper-….ips</code> in <code>~/Library/Logs/DiagnosticReports</code>. If you turned crash reports on, Sentry’s copies are in <code>~/Library/Caches</code>, in <code>SentryCrash/PhoneIO Helper</code> and in <code>io.sentry</code>, which other apps use too.</li>
+        </ol>
         <p>
-          Unpair the phone before deleting the app. On the Mac, delete the <code>~/.phoneio</code>
-          folder, and delete the <code>codes.tim.PhoneIO.Helper</code> items in Keychain Access. Run
-          <code>phoneio uninstall</code> first to remove the hooks. Data already sent to OpenAI or
-          Sentry is kept according to their policies.
+          Unpairing, uninstalling and quitting the helper each stop Tailscale publishing the link to
+          your phone. After a crash or a force quit, run <code>tailscale serve --https=8443
+          off</code> to stop it yourself.
+        </p>
+        <p>
+          Data already sent to OpenAI, Anthropic or Sentry is kept according to their policies, and
+          instructions already delivered stay in the history of Claude Code or Codex. A grant still
+          in a backup stops working within 30 days of when it was issued.
         </p>
 
         <h2>Changes and questions</h2>
         <p>
           If this policy changes, the date above changes with it. For a question, open an issue on
-          <a href="https://github.com/RISCfuture/PhoneIO/issues">GitHub</a>. Issues are public, so don’t include keys or session
-          contents. The source code is public, so every claim here can be checked against it.
+          <a href="https://github.com/RISCfuture/PhoneIO/issues">GitHub</a>. Issues are public, so
+          don’t include keys or session contents. The source code is public, so every claim here can
+          be checked against it.
         </p>
       </article>
     </main>

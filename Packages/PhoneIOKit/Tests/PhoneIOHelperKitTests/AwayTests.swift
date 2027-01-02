@@ -310,6 +310,59 @@ struct `Ringing for a waiting session` {
     #expect(await fixture.monitor.status().outlooks[Self.key] == .heldByDoNotDisturb)
   }
 
+  @Test(arguments: [
+    Unreachable.personAtTheMac, .doNotDisturb, .noPhone, .spendingLimit, .callInProgress,
+    .turnAlreadyDealtWith
+  ])
+  func `asks the classifier only once a ring or a notification could follow`(
+    _ state: Unreachable
+  ) async throws {
+    var policy = AwayPolicy()
+    policy.doNotDisturb = state == .doNotDisturb
+    let classifier = RecordingClassifier()
+    let fixture = try await AwayFixture(
+      waiting: Self.session(),
+      presence: state == .personAtTheMac ? Self.atDesk(idle: 1) : Self.away,
+      policy: policy,
+      classifier: classifier
+    )
+    try await state.arrange(fixture)
+
+    await fixture.monitor.evaluate(at: Self.after(100))
+    await fixture.monitor.evaluate(at: Self.after(200))
+    #expect(await classifier.asked == 0)
+
+    // A turn the latest call dealt with never rings, so there is nothing to lift.
+    guard state != .turnAlreadyDealtWith else { return }
+    try await state.lift(fixture)
+    await fixture.monitor.evaluate(at: Self.after(300))
+    await fixture.monitor.evaluate(at: Self.after(320))
+
+    #expect(await classifier.asked == 1)
+    #expect(await fixture.ringer.rings == [Self.key])
+  }
+
+  @Test
+  func `stays awake for a turn that looks finished until the classifier has judged it`()
+    async throws
+  {
+    let classifier = RecordingClassifier(answering: .done)
+    let fixture = try await AwayFixture(
+      waiting: Self.session(answer: "Done. All tests pass."),
+      presence: Self.atDesk(idle: 1),
+      classifier: classifier
+    )
+
+    await fixture.monitor.evaluate(at: Self.after(50))
+    #expect(await fixture.wake.isHeld)
+
+    await fixture.presence.set(Self.away)
+    await fixture.monitor.evaluate(at: Self.after(100))
+
+    #expect(await classifier.asked == 1)
+    #expect(await !fixture.wake.isHeld)
+  }
+
   @Test
   func `notifies once when quiet hours hold a ring`() async throws {
     let fixture = try await AwayFixture(waiting: Self.session(), presence: Self.away)
@@ -410,17 +463,19 @@ struct AwayFixture {
   let ringer = RecordingRinger()
   let notifier = RecordingNotifier()
   let wake = RecordingWake()
+  let settings: SettingsStore
   let monitor: AwayMonitor
 
   init(
     waiting: SessionSummary,
     presence: Presence,
     sharesProject: Bool = true,
-    policy: AwayPolicy = .init()
+    policy: AwayPolicy = .init(),
+    classifier: any TurnClassifying = ClosingWordsClassifier()
   ) async throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let settings = SettingsStore(paths: HelperPaths(directory: directory))
+    settings = SettingsStore(paths: HelperPaths(directory: directory))
     try await settings.update {
       $0.phone = CallFixture.phone
       $0.away = policy
@@ -432,12 +487,61 @@ struct AwayFixture {
       sessions: sessions,
       calls: ringer,
       presence: self.presence,
-      classifier: ClosingWordsClassifier(),
+      classifier: classifier,
       notifier: notifier,
       wake: wake,
       settings: settings,
       tick: .seconds(1)
     )
+  }
+}
+
+/// A state in which nothing can reach the phone, until it lifts.
+enum Unreachable: Sendable {
+  case personAtTheMac, doNotDisturb, noPhone, spendingLimit, callInProgress, turnAlreadyDealtWith
+
+  func arrange(_ fixture: AwayFixture) async throws {
+    switch self {
+      case .noPhone:
+        try await fixture.settings.update { $0.phone = nil }
+        await fixture.ringer.block(by: .noPhone)
+      case .spendingLimit: await fixture.ringer.block(by: .spendingLimitReached)
+      case .callInProgress: await fixture.ringer.block(by: .callInProgress)
+      case .turnAlreadyDealtWith:
+        await fixture.ringer.settle(turn: "turn-7", of: SessionKey(product: .claudeCode, id: "abc"))
+      case .personAtTheMac, .doNotDisturb: break
+    }
+  }
+
+  func lift(_ fixture: AwayFixture) async throws {
+    try await fixture.settings.update {
+      $0.phone = CallFixture.phone
+      $0.away.doNotDisturb = false
+    }
+    await fixture.ringer.block(by: nil)
+    await fixture.presence.set(
+      Presence(
+        isScreenLocked: true,
+        isDisplayAsleep: false,
+        idle: .seconds(600),
+        isMicrophoneInUse: false
+      )
+    )
+  }
+}
+
+/// Counts the turns it is asked to judge.
+actor RecordingClassifier: TurnClassifying {
+  private(set) var asked = 0
+  private let answer: TurnNeed
+
+  init(answering answer: TurnNeed = .question) {
+    self.answer = answer
+  }
+
+  func need(after _: FinishedTurn, in _: String) -> TurnNeed {
+    asked += 1
+    return answer
   }
 }
 

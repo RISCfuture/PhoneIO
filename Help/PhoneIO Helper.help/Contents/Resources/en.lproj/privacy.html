@@ -21,17 +21,21 @@
 <ul>
   <li><strong>Between your iPhone and your Mac,</strong> directly over your own Tailscale network or
     through PhoneIO’s relay, encrypted end to end: sessions, their folders and the agents’ last
-    messages, drafted instructions, and the iPhone’s name, push tokens, lock state and what you do
-    with a call. See <a href="#relay">The relay</a>.</li>
+    messages, drafted instructions, and the iPhone’s name, its permission to be rung, its lock state
+    and what you do with a call. See <a href="#relay">The relay</a>.</li>
   <li><strong>To OpenAI,</strong> under your key: see
     <a href="projects.html">what is sent</a>. A call’s audio goes from your iPhone to OpenAI.</li>
+  <li><strong>To Anthropic or OpenAI,</strong> through your own Claude Code or Codex: a question the
+    voice agent asks a copy of a session, and that session’s conversation.</li>
   <li><strong>To PhoneIO’s relay,</strong> hosted on Fly.io, for rings and notifications: your
     iPhone’s two push tokens and whether they are for Apple’s development or production push service,
     and what is sent through Apple’s push service, below.</li>
   <li><strong>Through Apple’s push service:</strong> to ring, a random call identifier and the caller
     name “PhoneIO”; in a notification, the project folder’s name, a fixed sentence saying why, and an
     identifier for the session. No session text.</li>
-  <li><strong>To GitHub,</strong> to check for updates.</li>
+  <li><strong>To GitHub,</strong> to check for updates, once a day unless you
+    <a href="updates.html">change that</a>, and to download one you choose.</li>
+  <li><strong>To Sentry,</strong> crash reports, only if you agreed to them.</li>
 </ul>
 
 <h2 id="relay">The relay</h2>
@@ -41,15 +45,20 @@ they say to each other there is encrypted end to end: the keys come from the pai
 key agreement for every connection, and the relay never holds them. It cannot read your sessions,
 instructions, drafts or call setup. It can see the network addresses of your Mac and your iPhone, a
 random-looking identifier for the pair (derived from the pairing code, which it does not reveal), and
-the size and timing of messages. It stores none of this. To limit how often it can be asked, it
-counts connections in memory by network.</p>
+the size and timing of messages. It holds these in memory while the connection is open, along with
+messages it has yet to deliver.</p>
 
 <p>The relay also holds the Apple push key for the app and passes rings and notifications on to
-Apple. It keeps nothing on disk and has no database: it encrypts your iPhone’s push tokens into a
-grant, which your iPhone gives to your Mac and your Mac presents each time. A grant lasts 30 days
-and is renewed automatically. To limit how often it can be asked, the relay counts requests in
-memory: by network for registrations, and by network and a hash of the phone’s token for rings and
-notifications. It doesn’t log push tokens or notification text.</p>
+Apple. It can read the text of a notification and your iPhone’s push tokens while it does so. It keeps
+nothing on disk and has no database: it encrypts the push tokens into a grant, its permission to ring,
+which your iPhone gives to your Mac and your Mac presents each time. To limit how often it can be
+asked, the relay counts connections and requests in memory, by network and by a hash of the phone’s
+token. Its own code doesn’t log push tokens, notification text or network addresses.</p>
+
+<p>A grant lasts 30 days from when it was issued, and using it doesn’t extend it. Only your iPhone can
+get a new one, which it does while it is in touch with your Mac. The relay can’t cancel a grant: if you
+unpair and then pair again, a Mac you paired before may still be able to ring your iPhone until its
+grant runs out.</p>
 
 <p>Call audio goes from your iPhone straight to OpenAI, never through the relay, and neither does
 your OpenAI key. With <a href="push-key.html">your own push key</a>, rings and notifications go
@@ -58,15 +67,24 @@ when the two aren’t connected directly.</p>
 
 <h2>What is stored</h2>
 
-<p>On your Mac, settings, shared folders, the paired iPhone’s name, push tokens and relay grant, and
-a tally of what calls used are in <code>~/.phoneio</code>. Your OpenAI key, your push key if you use
-one, and the pairing token are in the Keychain. Your iPhone keeps the pairing in its Keychain.</p>
+<p>On your Mac, settings, shared folders, the paired iPhone’s name and relay grant (or its push
+tokens, if you use your own push key), and a tally of what calls used are in <code>~/.phoneio</code>,
+which only your account can open. Your OpenAI key, your push key if you use one, and the pairing token
+are in the Keychain. Your iPhone keeps the pairing in its Keychain. What is said on a call is kept in
+memory only.</p>
+
+<p>Instructions that haven’t been delivered are kept on both your Mac and your iPhone. Their text is
+removed when they are delivered, or after two hours, or the next time PhoneIO runs after that. The
+iPhone’s copy is left out of backups. Time Machine can back up the Mac’s. A delivered instruction is
+also in the session’s own history in Claude Code or Codex.</p>
 
 <h2>Crash reports</h2>
 
-<p>Crash reports are off until you agree to them. A report holds crash and diagnostic data and a
-random identifier for this installation, and is sent to Sentry. It never holds what a session or a
-call said, file paths or keys. To change your answer, choose
+<p>Crash reports are off until you agree to them. A report is sent to Sentry. It holds the error and
+the code that was running, the app’s version, the device’s model and memory, the system version, and a
+random identifier for this installation. PhoneIO doesn’t add what a session or a call said, or your
+keys. It removes web addresses, email addresses and recognizable file paths from messages, as a best
+effort: a file or project name on its own can remain. To change your answer, choose
 <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>General</strong> and turn <strong>Send crash reports</strong> on or
 off.</p>
 

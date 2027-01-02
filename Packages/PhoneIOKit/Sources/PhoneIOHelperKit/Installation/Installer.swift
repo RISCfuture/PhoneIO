@@ -82,15 +82,16 @@ extension Installer {
     for change in changes { try change.write() }
   }
 
-  /// Writes `changes` and deletes the copied mod.
+  /// Writes `changes`, and deletes the copied mod and the instructions no session can now take.
   ///
   /// - Throws: ``InstallationError/changedSinceReview(_:)``, having done nothing, when a file was
   ///   edited since its change was worked out.
   public func uninstall(_ changes: [SettingsChange]) throws {
     for change in changes { try change.checkIsCurrent() }
     for change in changes { try change.write() }
-    if FileManager.default.fileExists(atPath: paths.installedMod.path) {
-      try FileManager.default.removeItem(at: paths.installedMod)
+    for item in [paths.installedMod, paths.drafts, paths.outbox]
+    where FileManager.default.fileExists(atPath: item.path) {
+      try FileManager.default.removeItem(at: item)
     }
   }
 
@@ -137,6 +138,7 @@ extension Installer {
     guard FileManager.default.fileExists(atPath: manifest(in: modSource).path) else {
       throw InstallationError.modMissing(modSource)
     }
+    try paths.prepareDirectory()
     let files = FileManager.default
     try files.createDirectory(
       at: paths.installedMod.deletingLastPathComponent(),

@@ -17,16 +17,19 @@ struct RelayLinkServer: Sendable {
   let secrets: any SecretStore
   let settings: SettingsStore
 
-  /// Waits at the relay whenever a phone is paired, until the task is cancelled. A relay that
-  /// keeps turning the helper away is tried less and less often.
+  /// Waits at the relay whenever a phone is paired, until the task is cancelled, moving when the
+  /// pairing or the relay changes. A relay that keeps turning the helper away is tried less and
+  /// less often.
   func run() async {
     var delay = Self.retryDelay
     while !Task.isCancelled {
       if let token = try? secrets.read(.pairingToken) {
+        let relay = await settings.settings.linkRelay
         let started = ContinuousClock.now
-        await wait(at: await settings.settings.linkRelay, holding: token)
+        await wait(at: relay, holding: token)
         let hadSettled = ContinuousClock.now - started >= Self.settledAfter
-        delay = hadSettled ? Self.retryDelay : min(delay * 2, Self.longestRetryDelay)
+        let hasMoved = await !isCurrent(relay, token)
+        delay = hadSettled || hasMoved ? Self.retryDelay : min(delay * 2, Self.longestRetryDelay)
       } else {
         delay = Self.retryDelay
       }
@@ -34,27 +37,54 @@ struct RelayLinkServer: Sendable {
     }
   }
 
-  /// Waits at the relay for the phone until the connection drops or the pairing changes.
+  /// Whether the helper still belongs at `relay`, under the name worked out from `token`.
+  private func isCurrent(_ relay: URL, _ token: String) async -> Bool {
+    guard (try? secrets.read(.pairingToken)) == token else { return false }
+    return await settings.settings.linkRelay == relay
+  }
+
+  /// Waits at the relay for the phone until the connection drops, or the pairing or the relay
+  /// changes.
   private func wait(at relay: URL, holding token: String) async {
     let secret = LinkSecret(token: token)
     let connection = URLSession.shared.webSocketTask(
       with: Relay.linkAddress(at: relay, channel: secret.channel, role: .helper)
     )
     connection.resume()
-    let pulse = Task { await keepAlive(connection) }
+    let pulse = Task { await keepAlive(connection, at: relay, holding: token) }
+    let watch = Task { await leaveOnChange(connection, at: relay, holding: token) }
     var reception = Reception(secret: secret, connection: connection, link: link)
     while let message = try? await connection.receive(),
       await reception.takes(message, whilePaired: { (try? secrets.read(.pairingToken)) == token })
     {}
     await reception.seePhoneOut()
     pulse.cancel()
+    watch.cancel()
     connection.cancel(with: .goingAway, reason: nil)
   }
 
-  /// Closes the connection once the relay stops answering.
-  private func keepAlive(_ connection: URLSessionWebSocketTask) async {
+  /// Closes the connection once the relay stops answering, or once it is no longer current. The
+  /// pairing token can change without any setting changing with it.
+  private func keepAlive(
+    _ connection: URLSessionWebSocketTask,
+    at relay: URL,
+    holding token: String
+  ) async {
     while (try? await Task.sleep(for: Self.pulseInterval)) != nil {
-      if await !connection.isAnsweringPing() { connection.cancel(with: .goingAway, reason: nil) }
+      let isAnswering = await connection.isAnsweringPing()
+      let isWanted = await isCurrent(relay, token)
+      if !isAnswering || !isWanted { connection.cancel(with: .goingAway, reason: nil) }
+    }
+  }
+
+  /// Closes the connection as soon as a settings change leaves it no longer current.
+  private func leaveOnChange(
+    _ connection: URLSessionWebSocketTask,
+    at relay: URL,
+    holding token: String
+  ) async {
+    for await _ in await settings.updates() where await !isCurrent(relay, token) {
+      connection.cancel(with: .goingAway, reason: nil)
     }
   }
 }

@@ -46,6 +46,9 @@ final class CallController {
   @ObservationIgnored private var pushToken: String?
   @ObservationIgnored private var alertToken: String?
 
+  /// Whether the connected helper rings with a push key of its own, for which it needs the tokens.
+  @ObservationIgnored private var sharesTokens = false
+
   /// The session the next call the person places is to be about, if they named one.
   @ObservationIgnored private var requestedSubject: SessionKey?
 
@@ -82,10 +85,12 @@ final class CallController {
       ring(for: announcement, reported: reported)
     }
     link.onConnecting = { [weak self] in
+      self?.sharesTokens = false
       self?.relay.leaveRelay()
       self?.sendRegistration()
     }
     relay.onGrant = { [weak self] in self?.sendRegistration() }
+    Task { await unsent.keepPurged() }
   }
 
   /// Lets the paired Mac ring the phone.
@@ -100,6 +105,7 @@ final class CallController {
   func unregister() -> PhoneMessage {
     push.stop()
     relay.reset()
+    sharesTokens = false
     (pushToken, alertToken) = (nil, nil)
     return .registered(PhoneRegistration(name: UIDevice.current.name, pushToken: nil))
   }
@@ -153,12 +159,13 @@ final class CallController {
   }
 
   private func sendRegistration() {
-    link.registration = PhoneRegistration(
+    let registration = PhoneRegistration(
       name: UIDevice.current.name,
       pushToken: pushToken,
       alertToken: alertToken,
       relayGrant: relay.grant(for: relayRegistration)
     )
+    link.registration = sharesTokens ? registration : registration.withholdingTokens
   }
 
   /// Handles the helper's word on a call.
@@ -186,8 +193,13 @@ final class CallController {
         call?.lull = lull
         markSilence()
       case .relay(let url):
+        sharesTokens = false
         relay.use(url)
         updateRegistration()
+      case .tokensNeeded:
+        sharesTokens = true
+        relay.leaveRelay()
+        sendRegistration()
       case .reachable: break
     }
   }

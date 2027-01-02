@@ -30,8 +30,9 @@ on your Mac needs your answer and you’re away from the screen.
   your questions about the project.
 - It drafts your reply, shows it on the phone and reads it back. Nothing is sent
   until you confirm it.
-- Instructions that affect production or are hard to undo, like a deploy, a push
-  to the main branch or a force push, need a tap and Face ID or your passcode.
+- Instructions whose wording points to production or to something hard to undo,
+  like a deploy, a push to the main branch or a force push, need a tap and Face ID
+  or your passcode.
 - You choose which project folders calls may draw on.
 - A missed or declined call leaves a notification with a Call Back button.
 - The phone never rings on its own while a microphone is in use, or from 10 at

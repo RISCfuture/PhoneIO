@@ -32,6 +32,7 @@ struct RiskLine: View {
         switch risk {
           case .production: Text("Affects production")
           case .hardToUndo, nil: Text("Hard to undo")
+          case .unclear: Text("May be risky")
         }
       }
       .bold()

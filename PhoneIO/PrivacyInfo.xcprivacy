@@ -5,8 +5,9 @@
 	<!--
 	  What PhoneIO sends about itself. Everything declared here comes from
 	  CrashReporting: `sendDefaultPii` stays off, nothing is traced, and every
-	  event and breadcrumb is redacted on the way out, so nothing said on a
-	  call, no session content, path, address or key is among it. The one
+	  event and breadcrumb is redacted on the way out: nothing said on a call
+	  and no session content or key is among it, and the addresses and paths
+	  the redaction recognizes are removed. The one
 	  identifier a report carries is a random installation ID the app mints
 	  for itself, declared as a device ID. Reports are sent only if the person
 	  agrees. A call's audio goes to OpenAI under the person's own API key,

@@ -45,11 +45,18 @@ public struct UnsentInstructions: Codable, Sendable, Equatable {
   /// The instructions to send again now that the helper is reached.
   public var toResend: [UnsentInstruction] { all.filter { $0.standing == .sending } }
 
+  /// When the longest-kept instruction comes due; `nil` when there are none.
+  public var nextExpiry: Date? { all.map { $0.draftedAt + Self.shelfLife }.min() }
+
   public init() {}
+
+  private static func isExpired(_ instruction: UnsentInstruction, at date: Date) -> Bool {
+    date.timeIntervalSince(instruction.draftedAt) >= shelfLife
+  }
 
   /// The instructions to offer the person, which are those of calls that are over.
   public func leftovers(besides live: CallID?, at date: Date = .now) -> [UnsentInstruction] {
-    all.filter { $0.call != live && date.timeIntervalSince($0.draftedAt) < Self.shelfLife }
+    all.filter { $0.call != live && !Self.isExpired($0, at: date) }
   }
 
   /// Takes the draft the helper shows, in place of any earlier one of the same call.
@@ -59,8 +66,14 @@ public struct UnsentInstructions: Codable, Sendable, Equatable {
     for session: SessionKey?,
     at date: Date = .now
   ) {
-    all.removeAll { $0.call == call || date.timeIntervalSince($0.draftedAt) >= Self.shelfLife }
+    purgeExpired(at: date)
+    all.removeAll { $0.call == call }
     all.append(.init(draft: draft, call: call, session: session, draftedAt: date))
+  }
+
+  /// Forgets the instructions that have been kept for the shelf life.
+  public mutating func purgeExpired(at date: Date = .now) {
+    all.removeAll { Self.isExpired($0, at: date) }
   }
 
   /// Notes that the person said to send an instruction, unless sending it takes Face ID each time.

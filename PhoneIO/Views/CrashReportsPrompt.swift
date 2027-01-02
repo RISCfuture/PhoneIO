@@ -20,9 +20,9 @@ private struct CrashReportsPrompt: ViewModifier {
       Text(
         """
         If PhoneIO crashes or hits an error, it can send a report to help fix the bug. A report \
-        holds crash and diagnostic data and a random identifier for this installation, never what \
-        was said on a call, session content, file paths or keys. You can change this any time in \
-        PhoneIO’s settings.
+        holds crash and diagnostic data and a random identifier for this installation, not what \
+        was said on a call, session content or keys, and the file paths it recognizes are removed. \
+        You can change this any time in PhoneIO’s settings.
         """
       )
     }

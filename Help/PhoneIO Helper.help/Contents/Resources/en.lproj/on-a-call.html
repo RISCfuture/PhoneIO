@@ -47,16 +47,26 @@ multiple-choice question, the agent puts the choices to you and drafts your answ
     instruction goes as soon as you unlock it, with nothing more to tap or say.</li>
 </ul>
 
-<p>Two kinds of instruction can’t be sent by voice, and the voice and the phone say which kind
-it is:</p>
+<p>An instruction whose words point to one of these three kinds can’t be sent by voice, and the voice
+and the phone say which kind it is:</p>
 
 <ul>
-<li><strong>Affects production</strong>: deploying, publishing or releasing, and a push that names
-the main branch or a tag, or names no branch of your own. A push to <code>main</code> that
-republishes a live website is one.</li>
+<li><strong>Affects production</strong>: deploying, publishing or releasing, merging into the main
+branch, and a push that names the main branch or a tag, or names no branch of your own. A push to <code>main</code> that
+republishes a live website is one. So are taking a service offline, and turning off a protection such
+as authentication or tests.</li>
 <li><strong>Hard to undo</strong>: a force push, a hard reset, discarding uncommitted changes,
-deleting a branch, tag, database or table, and rotating or sending a credential.</li>
+deleting a branch, tag, database or table, rotating or sending a credential, charging or refunding
+people, messaging groups of people, and closing or deleting many things at once.</li>
+<li><strong>May be risky</strong>: a command to run, or text that isn’t plain English, whose effect
+can’t be judged from its words.</li>
 </ul>
+
+<p>What the agent asked counts as much as what you answer: a “yes” to “Force-push main?” is as
+hard to undo as asking for the force push yourself.</p>
+
+<p>PhoneIO judges this from the words alone, not from what the coding agent will go on to do, so it can
+miss a risky instruction. Check the draft before you confirm it.</p>
 
 <p>For these, tap <strong>Send with Face ID</strong> and confirm with Face ID or your passcode. A
 word such as “remove”, “reset” or “token” doesn’t call for Face ID by itself: committing, pushing
@@ -78,12 +88,13 @@ dropped call, a PhoneIO app that quits or a helper that restarts doesn’t lose 
     reaches your Mac again.</li>
   <li>One you hadn’t yet sent appears in PhoneIO under <strong>Unsent Instructions</strong>, with
     <strong>Send</strong> and <strong>Discard</strong>. Nothing you didn’t confirm is sent for you.</li>
-  <li>One that affects production or is hard to undo always takes a fresh tap and Face ID.</li>
+  <li>One that needed Face ID always takes a fresh tap and Face ID.</li>
 </ul>
 
 <p>An unsent instruction is kept for two hours. If the session has moved on by then, say because
 you answered it at the keyboard, it isn’t sent and PhoneIO says so. Hanging up yourself drops an
-instruction you hadn’t sent.</p>
+instruction you hadn’t sent from your iPhone; your Mac can keep its copy for the rest of the two
+hours. See <a href="privacy.html">what is stored</a>.</p>
 
 <p>With every session dealt with, the line stays open for about 45 seconds in case the agent you
 just instructed comes straight back with another question, so your iPhone doesn’t ring again a

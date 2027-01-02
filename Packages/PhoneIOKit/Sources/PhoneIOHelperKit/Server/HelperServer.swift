@@ -116,12 +116,13 @@ extension HelperServer {
     router.put("settings/push") { request, context -> HTTPResponse.Status in
       let push = try await request.decode(as: PushConfiguration.self, context: context)
       try await services.settings.update { $0.push = push }
+      await services.calls.askForLeaveToRingIfNeeded()
       return .noContent
     }
     router.put("settings/relay") { request, context -> HTTPResponse.Status in
       let choice = try await request.decode(as: RelayChoice.self, context: context)
       try await services.settings.update { $0.ring(through: choice) }
-      await services.calls.askForRelayGrantIfNeeded()
+      await services.calls.askForLeaveToRingIfNeeded()
       return .noContent
     }
     router.post("pairing") { request, context in
@@ -141,6 +142,12 @@ extension HelperServer {
       try Pairing(secrets: services.secrets).revoke()
       try await services.settings.update { $0.phone = nil }
       await services.link.dropPhone()
+      // The answer does not wait for Tailscale, and a failure to withdraw is logged.
+      Task { try? await services.directPath.withdraw() }
+      return .noContent
+    }
+    router.delete("direct-path") { _, _ -> HTTPResponse.Status in
+      try await services.directPath.withdraw()
       return .noContent
     }
     router.get("presence") { request, context in
@@ -231,7 +238,7 @@ extension HelperServer {
       )
     }
     let settings = await services.settings.settings
-    if settings.phone?.pushToken == nil {
+    if settings.phone?.takesCalls != true {
       return String(
         localized: "PhoneIO can’t ring yet: no phone is paired. Run “phoneio pair”.",
         bundle: .module
@@ -239,10 +246,8 @@ extension HelperServer {
     }
     if !settings.canRingPhone {
       return String(
-        localized: """
-          PhoneIO can’t ring yet: the phone hasn’t registered with the relay. Open PhoneIO on the \
-          iPhone.
-          """,
+        localized:
+          "PhoneIO can’t ring yet: the phone hasn’t registered for calls. Open PhoneIO on the iPhone.",
         bundle: .module
       )
     }

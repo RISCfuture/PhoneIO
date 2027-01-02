@@ -115,6 +115,13 @@ final class HelperModel {
 // MARK: - Running
 
 extension HelperModel {
+  /// Takes the phone link off the tailnet as the app quits.
+  func stopPublishingBeforeQuitting() {
+    // A helper that never served, as when another one is running, leaves that one's link alone.
+    guard serverFailure == nil else { return }
+    services.directPath.withdrawBeforeExiting()
+  }
+
   /// Serves the agents, the CLI and the phone until the task is cancelled.
   func run() async {
     updates.startAutomaticChecks()

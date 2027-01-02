@@ -142,10 +142,10 @@ public actor CallCoordinator {
     guard call == nil else { throw CallError.callInProgress }
     guard await spending().allowsCalls else { throw CallError.spendingLimitReached }
     let settings = await settings.settings
-    guard let phone = settings.phone, phone.pushToken != nil else { throw PushError.noPhone }
+    guard let phone = settings.phone, phone.takesCalls else { throw PushError.noPhone }
     guard settings.canRingPhone else {
-      await askForRelayGrantIfNeeded()
-      throw PushError.notRegisteredWithRelay
+      await askForLeaveToRingIfNeeded()
+      throw PushError.notRegistered
     }
     let id = begin(CallID(), isAnswered: false, subject: subject)
     call?.isRequested = isRequested
@@ -153,7 +153,7 @@ public actor CallCoordinator {
       try await push.ring(CallAnnouncement(call: id, caller: Self.caller), phone: phone)
     } catch {
       finish(id, as: .failed(error.explanation))
-      await askForRelayGrantIfNeeded()
+      await askForLeaveToRingIfNeeded()
       throw error
     }
     call?.ringTimeout = Task {
@@ -166,9 +166,9 @@ public actor CallCoordinator {
   func handle(_ message: PhoneMessage) async {
     switch message {
       case .registered(let phone):
-        _ = try? await settings.update { $0.phone = phone.keepingGrant(of: $0.phone) }
-        await askForRelayGrantIfNeeded()
-        await link.send(.sessions(await sessions.summaries))
+        _ = try? await settings.update { $0.register(phone) }
+        await askForLeaveToRingIfNeeded()
+        await link.send(.sessions((await sessions.summaries).fittingThePhoneLink))
         await call?.conversation?.resync()
       case .unlocked(let isUnlocked):
         isPhoneUnlocked = isUnlocked
@@ -318,25 +318,30 @@ extension CallCoordinator {
 
   /// Sends a draft left over from a call that has ended, on a tap the phone kept until it could
   /// reach the helper. The draft is sent as the helper worded it, under the rule it was drafted
-  /// under, and never twice. It goes only as the answer to the turn it was drafted for, so one
-  /// drafted for a session that had no finished turn, such as one paused on a question, is not
-  /// sent once its call is over.
+  /// under, and never twice: one its call is still sending is left to the call to confirm. It goes
+  /// only as the answer to the turn it was drafted for, so one drafted for a session that had no
+  /// finished turn, such as one paused on a question, is not sent once its call is over.
   private func sendLeftover(_ id: UUID, of call: CallID, isAuthenticated: Bool) async {
-    guard let entry = await drafts.entry(for: id), entry.isDelivered || entry.turnID != nil,
-      isAuthenticated || !entry.draft.needsTap
-    else {
-      await link.send(.notSent(call, draft: id))
-      return
+    switch await drafts.standing(of: id) {
+      case .delivered:
+        await link.send(.sent(call, draft: id))
+      case .unsent(let entry)
+      where entry.turnID != nil && (isAuthenticated || !entry.draft.needsTap):
+        await deliverLeftover(entry, of: call)
+      case .unsent, nil:
+        await link.send(.notSent(call, draft: id))
     }
-    guard !entry.isDelivered else {
-      await link.send(.sent(call, draft: id))
-      return
-    }
+  }
+
+  private func deliverLeftover(_ entry: DraftLedger.Entry, of call: CallID) async {
+    let id = entry.draft.id
+    guard await drafts.beginDelivery(of: id) else { return }
     switch await sessions.reply(to: entry.request).delivery {
       case .started, .queued:
-        await drafts.markDelivered(id)
+        await drafts.endDelivery(of: id, isDelivered: true)
         await link.send(.sent(call, draft: id))
       case .refused:
+        await drafts.endDelivery(of: id, isDelivered: false)
         await link.send(.notSent(call, draft: id))
     }
   }
@@ -388,32 +393,19 @@ extension CallCoordinator {
   }
 }
 
-// MARK: - Ringing through a relay
+// MARK: - Leave to ring
 
 extension CallCoordinator {
-  /// How long before a grant's end the phone is asked for a fresh one.
-  fileprivate static let grantRenewalMargin: TimeInterval = 15 * 24 * 60 * 60
-
-  /// Tells the connected phone which relay to register with, when the helper rings through one
-  /// and holds no grant with life left in it.
-  func askForRelayGrantIfNeeded() async {
+  /// Asks the connected phone for what the helper lacks to ring it: its push tokens when ringing
+  /// with a push key, and otherwise a grant from the relay with more life in it.
+  func askForLeaveToRingIfNeeded() async {
     let settings = await settings.settings
-    guard let relay = settings.relay, let phone = settings.phone, phone.needsGrant else { return }
-    await link.send(.relay(relay))
-  }
-}
-
-extension PhoneRegistration {
-  fileprivate var needsGrant: Bool {
-    guard let relayGrant else { return true }
-    return relayGrant.expires.timeIntervalSinceNow < CallCoordinator.grantRenewalMargin
-  }
-
-  /// This registration with the grant the helper already holds for the same tokens, when the
-  /// phone sent none.
-  fileprivate func keepingGrant(of known: Self?) -> Self {
-    guard relayGrant == nil, let known, hasSameTokens(as: known) else { return self }
-    return with(grant: known.relayGrant)
+    guard let phone = settings.phone else { return }
+    if let relay = settings.relay {
+      if phone.relayGrant?.isDueForRenewal(at: .now) ?? true { await link.send(.relay(relay)) }
+    } else if phone.pushToken == nil {
+      await link.send(.tokensNeeded)
+    }
   }
 }
 

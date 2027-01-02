@@ -12,7 +12,7 @@ HOW A CALL GOES
 YOU STAY IN CONTROL
 • Calls draw only on the project folders you share.
 • The voice agent can read your project but cannot change it.
-• Instructions that affect production or are hard to undo, like a deploy or a force push, need Face ID or your passcode.
+• Instructions that look risky, like a deploy or a force push, need Face ID or your passcode. This is judged from their words and can miss, so check the draft before you confirm it.
 • The phone doesn’t ring on its own while a microphone is in use or during quiet hours.
 • A daily spending limit stops further calls once the estimated cost reaches it.
 
@@ -24,7 +24,7 @@ WHAT YOU NEED
 
 There is no network to set up: your iPhone reaches your Mac through PhoneIO’s relay, encrypted end to end. If both use Tailscale, they connect directly.
 
-Call audio goes to OpenAI. For a shared project, so do the session’s last message and whatever the voice agent looks up to answer you.
+Call audio, your Mac’s name and the instructions you draft go to OpenAI under your own key. For a shared project, so do the session’s last message and whatever the voice agent looks up to answer you. When you’re away and no call is in progress, the end of an agent’s message in a shared project can also go to OpenAI, to decide whether to ring you. The voice agent can ask a copy of a session a question; the copy runs through your own Claude Code or Codex. What looks like a secret in a session or a file is blanked out first, as a best effort.
 
 Rings and notifications reach Apple through a small open-source relay, which sees your phone’s push tokens and the notification text, including the project folder’s name. The same relay carries what your iPhone and Mac say to each other when they aren’t connected directly. That is encrypted end to end, so the relay can’t read your sessions or instructions, though it sees both devices’ network addresses and the size and timing of messages. It never receives call audio. You need no PhoneIO account.
 

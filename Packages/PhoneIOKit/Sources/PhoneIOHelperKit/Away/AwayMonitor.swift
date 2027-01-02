@@ -20,12 +20,16 @@ public actor AwayMonitor {
   private let calls: any PhoneRinging
   private let presence: any PresenceSensing
   private let classifier: any TurnClassifying
+  private let localClassifier = ClosingWordsClassifier()
   private let notifier: any PhoneNotifying
   private let wake: any WakeHolding
   private let settings: SettingsStore
   private let tick: Duration
 
   private var stages: [TurnKey: Stage] = [:]
+
+  /// The turns the classifier has judged. The others stand as their closing words alone say.
+  private var judged: Set<TurnKey> = []
   private var outlooks: [SessionKey: RingOutlook] = [:]
 
   /// The outlook of each turn whose ring was held, from when the phone was first told why.
@@ -49,6 +53,8 @@ public actor AwayMonitor {
 
   /// Creates a monitor that watches the registry's sessions, rings through the coordinator and
   /// notifies through the notifier.
+  ///
+  /// The classifier is asked about a turn only once a ring or a notification could follow.
   public init(
     registry: SessionRegistry,
     calls: CallCoordinator,
@@ -155,9 +161,9 @@ public actor AwayMonitor {
     for session in waiting.sorted(by: {
       ($0.finishedTurn?.endedAt ?? now) < ($1.finishedTurn?.endedAt ?? now)
     }) {
-      await consider(session, presence: presence, policy: settings.away, at: now)
+      await consider(session, presence: presence, settings: settings, at: now)
     }
-    await holdWake(for: waiting, at: now)
+    await holdWake(for: waiting, canRingPhone: settings.canRingPhone, at: now)
   }
 
   private func forget(_ id: UUID) {
@@ -185,32 +191,35 @@ extension AwayMonitor {
   private func consider(
     _ session: SessionSummary,
     presence: Presence,
-    policy: AwayPolicy,
+    settings: HelperSettings,
     at now: Date
   ) async {
     guard let turn = session.finishedTurn, let key = Self.key(of: session) else { return }
+    let policy = settings.away
     let verdict = policy.verdict(
       waited: .seconds(now.timeIntervalSince(turn.endedAt)),
       presence: presence,
       isLeaving: isLeaving,
       hour: Self.hour(of: now)
     )
+    await judgeIfItMatters(turn, as: key, of: session, verdict: verdict, settings: settings)
     switch stages[key] {
       case nil:
-        stages[key] = await judge(turn, of: session)
-        await consider(session, presence: presence, policy: policy, at: now)
+        stages[key] = await stage(after: turn, of: session, judgedBy: localClassifier)
+        await consider(session, presence: presence, settings: settings, at: now)
       case .asking:
         await act(on: verdict, for: key, of: session, policy: policy, at: now)
       case .finished:
         outlooks[session.key] = .nothingAsked
-        guard policy.notifiesOfFinishedWork, !policy.doNotDisturb, verdict != .notYet else {
-          return
-        }
+        guard policy.notifiesOfFinishedWork, !policy.doNotDisturb, verdict != .notYet,
+          settings.canRingPhone,
+          await calls.obstacle != .callInProgress
+        else { return }
         stages[key] = .settled(await notify(about: session, because: .finished) ?? .nothingAsked)
       case .warned(let since):
         if case .held = verdict {
           standDown(key)
-          await consider(session, presence: presence, policy: policy, at: now)
+          await consider(session, presence: presence, settings: settings, at: now)
         } else {
           await ringOrStandDown(
             for: key,
@@ -227,8 +236,42 @@ extension AwayMonitor {
     }
   }
 
-  /// Where a newly finished turn starts out.
-  private func judge(_ turn: FinishedTurn, of session: SessionSummary) async -> Stage {
+  /// Puts a turn to the classifier, once, when a ring or a notification could follow from what it
+  /// says.
+  private func judgeIfItMatters(
+    _ turn: FinishedTurn,
+    as key: TurnKey,
+    of session: SessionSummary,
+    verdict: AwayPolicy.Verdict,
+    settings: HelperSettings
+  ) async {
+    guard !judged.contains(key), stages[key]?.isOpenToJudgment ?? true,
+      await couldReachPhone(about: key, verdict: verdict, settings: settings)
+    else { return }
+    let stage = await stage(after: turn, of: session, judgedBy: classifier)
+    // The person may have acted on the turn while the classifier was judging it.
+    guard stages[key]?.isOpenToJudgment ?? true else { return }
+    stages[key] = stage
+    judged.insert(key)
+  }
+
+  private func couldReachPhone(
+    about key: TurnKey,
+    verdict: AwayPolicy.Verdict,
+    settings: HelperSettings
+  ) async -> Bool {
+    guard verdict != .notYet, !settings.away.doNotDisturb, settings.canRingPhone,
+      await calls.obstacle == nil
+    else { return false }
+    return await !calls.hasSettled(turn: key.turn, of: key.session)
+  }
+
+  /// Where a turn stands on what a classifier says of it.
+  private func stage(
+    after turn: FinishedTurn,
+    of session: SessionSummary,
+    judgedBy classifier: any TurnClassifying
+  ) async -> Stage {
     switch await classifier.need(after: turn, in: session.workingDirectory) {
       case .question, .blocked: .asking
       case .done: .finished
@@ -372,8 +415,9 @@ extension AwayMonitor {
 // MARK: - Staying awake
 
 extension AwayMonitor {
-  private func holdWake(for waiting: [SessionSummary], at now: Date) async {
-    var unanswered = waiting.filter(isYetToRing).compactMap(\.finishedTurn)
+  private func holdWake(for waiting: [SessionSummary], canRingPhone: Bool, at now: Date) async {
+    var unanswered = waiting.filter { mayYetRing($0, canRingPhone: canRingPhone) }
+      .compactMap(\.finishedTurn)
     if await wake.isOnBattery {
       unanswered = unanswered.filter {
         Duration.seconds(now.timeIntervalSince($0.endedAt)) < Self.batteryWakeLimit
@@ -386,10 +430,14 @@ extension AwayMonitor {
     }
   }
 
-  private func isYetToRing(_ session: SessionSummary) -> Bool {
-    switch Self.key(of: session).flatMap({ stages[$0] }) {
+  /// Whether a session's turn may still ring the phone, counting one that looks finished but that
+  /// the classifier has yet to judge.
+  private func mayYetRing(_ session: SessionSummary, canRingPhone: Bool) -> Bool {
+    guard let key = Self.key(of: session) else { return false }
+    return switch stages[key] {
       case .asking, .warned: true
-      case .finished, .ringing, .settled, nil: false
+      case .finished: canRingPhone && !judged.contains(key)
+      case .ringing, .settled, nil: false
     }
   }
 }
@@ -427,6 +475,7 @@ extension AwayMonitor {
       self.warning = nil
     }
     stages = stages.filter { current.contains($0.key) }
+    judged.formIntersection(current)
     calledBack.formIntersection(current)
     holdOutlooks = holdOutlooks.filter { current.contains($0.key) }
     outlooks = outlooks.filter { outlook in waiting.contains { $0.key == outlook.key } }
@@ -462,6 +511,14 @@ extension AwayMonitor {
 
     /// Nothing more happens for it; a turn gets one ring.
     case settled(RingOutlook)
+
+    /// Whether nothing has yet been done about it that another judgment would undo.
+    var isOpenToJudgment: Bool {
+      switch self {
+        case .asking, .finished: true
+        case .warned, .ringing, .settled: false
+      }
+    }
 
     var isWarning: Bool {
       if case .warned = self { true } else { false }

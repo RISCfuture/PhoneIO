@@ -1,5 +1,5 @@
 import Foundation
-public import PhoneIOCore
+import PhoneIOCore
 
 /// Rings and notifies the phone through a relay, which holds the push key.
 struct RelayPushSender: PushSending, PhoneNotifying {
@@ -36,7 +36,7 @@ struct RelayPushSender: PushSending, PhoneNotifying {
   }
 
   private func grant(of phone: PhoneRegistration) throws -> String {
-    guard let grant = phone.relayGrant else { throw PushError.notRegisteredWithRelay }
+    guard let grant = phone.relayGrant else { throw PushError.notRegistered }
     return grant.sealed
   }
 
@@ -55,11 +55,10 @@ struct RelayPushSender: PushSending, PhoneNotifying {
   /// Keeps what a relay's answer says about the phone, and throws when the push did not go out.
   private func settle(_ answer: RelayAnswer, for phone: PhoneRegistration) async throws {
     switch answer {
-      case .delivered(let renewedGrant):
-        if let renewedGrant { try await replace(phone, with: phone.with(grant: renewedGrant)) }
+      case .delivered: break
       case .grantRefused:
         try await replace(phone, with: phone.with(grant: nil))
-        throw PushError.notRegisteredWithRelay
+        throw PushError.notRegistered
       case .phoneGone:
         try await replace(phone, with: PhoneRegistration(name: phone.name, pushToken: nil))
         throw PushError.phoneGone
@@ -79,7 +78,7 @@ struct RelayPushSender: PushSending, PhoneNotifying {
 
 /// What a relay said in answer to a ring or a notification.
 private enum RelayAnswer {
-  case delivered(renewedGrant: RelayGrant?)
+  case delivered
 
   /// The relay does not honor the grant: it has expired, or another relay sealed it.
   case grantRefused
@@ -91,9 +90,7 @@ private enum RelayAnswer {
 
   init(data: Data, response: URLResponse) {
     switch (response as? HTTPURLResponse)?.statusCode {
-      case Status.ok:
-        let receipt = try? RelayCoding.decoder.decode(RelayReceipt.self, from: data)
-        self = .delivered(renewedGrant: receipt?.renewedGrant)
+      case Status.ok: self = .delivered
       case Status.unauthorized: self = .grantRefused
       case Status.gone: self = .phoneGone
       case Status.tooManyRequests:
@@ -120,18 +117,6 @@ private enum RelayAnswer {
     struct Detail: Decodable {
       let message: String
     }
-  }
-}
-
-extension PhoneRegistration {
-  /// The same phone holding a different grant, or none.
-  func with(grant: RelayGrant?) -> Self {
-    .init(name: name, pushToken: pushToken, alertToken: alertToken, relayGrant: grant)
-  }
-
-  /// Whether another registration names the same push tokens.
-  func hasSameTokens(as other: Self) -> Bool {
-    pushToken == other.pushToken && alertToken == other.alertToken
   }
 }
 

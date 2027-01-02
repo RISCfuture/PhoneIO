@@ -117,7 +117,9 @@ actor CallConversation {
       case .send(let draft) = gate.decideOnSpokenYes()
     else { return isFinished }
     agreedWhileLocked = nil
-    await voice.instruct("The developer unlocked the phone. \(await deliver(draft))")
+    if let report = await deliver(draft) {
+      await voice.instruct("The developer unlocked the phone. \(report)")
+    }
     return isFinished
   }
 
@@ -156,7 +158,8 @@ actor CallConversation {
   }
 
   /// Handles a tap on Send for the draft the phone was showing. A tap on a draft already delivered
-  /// is only confirmed again, since the phone may have missed the first confirmation.
+  /// is only confirmed again, since the phone may have missed the first confirmation, and one on a
+  /// draft still on its way is left to that delivery to confirm.
   ///
   /// - Returns: Whether the call has now dealt with every waiting session.
   @discardableResult
@@ -166,7 +169,8 @@ actor CallConversation {
       return isFinished
     }
     switch gate.decideOnTap(draft: id, isAuthenticated: isAuthenticated) {
-      case .send(let draft): await voice.instruct(await deliver(draft))
+      case .send(let draft):
+        if let report = await deliver(draft) { await voice.instruct(report) }
       case .refused(let refusal):
         await link.send(.notSent(call, draft: id))
         await voice.instruct(refusal.guidanceAfterTap)
@@ -246,6 +250,7 @@ extension CallConversation {
   /// comes from the shared project.
   private func askSession(_ question: String) async -> String {
     guard project != nil else { return Self.noProjectAccess }
+    let subject = subject
     let folder = subject.workingDirectory
     guard await sessions.hasWorkedOnly(within: folder, session: subject.key) else {
       return Self.pastElsewhere
@@ -275,6 +280,11 @@ extension SessionHistory.Exchange {
 // MARK: - Drafting and sending
 
 extension CallConversation {
+  private static let alreadyOnItsWay = """
+    This instruction is already on its way to the session. Reply with nothing more, and do not \
+    send it again.
+    """
+
   private func proposeInstruction(_ text: String) async -> String {
     let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty else { return "Give the instruction’s text." }
@@ -291,13 +301,14 @@ extension CallConversation {
     guard answers.count == ask.questions.count else {
       return "Give one answer for each of the \(ask.questions.count) questions, in order."
     }
-    return await propose(ask.wording(of: answers), answering: answers)
+    let wording = ask.wording(of: answers, namingQuestions: project != nil)
+    return await propose(wording, answering: answers)
   }
 
   private func propose(_ text: String, answering answers: [String]?) async -> String {
     await endHold()
     if let replaced = gate.draft { await drafts.withdraw(replaced.id) }
-    let draft = gate.propose(text)
+    let draft = gate.propose(text, answering: subject.question(answeredBy: text))
     draftedAnswers = answers
     await drafts.record(
       .init(
@@ -325,7 +336,7 @@ extension CallConversation {
   private func sendOnSpokenYes() async -> String {
     switch await decisionOnceTranscriptSettles() {
       case .send(let draft):
-        return await deliver(draft)
+        return await deliver(draft) ?? Self.alreadyOnItsWay
       case .refused(.notReadOut):
         if let draft = gate.draft { await voice.say(exactly: readBack(of: draft)) }
         return InstructionGate.Refusal.notReadOut.guidanceAfterSpokenYes
@@ -350,30 +361,42 @@ extension CallConversation {
     return gate.decideOnSpokenYes()
   }
 
-  /// Sends the instruction to the session.
+  /// Sends the instruction to the session, unless it is on its way there already.
   ///
-  /// - Returns: What to tell the model about how it went.
-  private func deliver(_ draft: InstructionDraft) async -> String {
+  /// - Returns: What to tell the model about how it went; `nil` when another go at sending it is
+  ///   under way or has succeeded, which reports for itself.
+  private func deliver(_ draft: InstructionDraft) async -> String? {
+    let (subject, isShared) = (subject, project != nil)
     let request = ReplyRequest(
       session: subject.key,
       turnID: subject.finishedTurn?.id,
       text: draft.text,
       answers: draftedAnswers
     )
+    guard await drafts.beginDelivery(of: draft.id) else { return nil }
     let delivery = await sessions.reply(to: request).delivery
     self.delivery = delivery
     guard isDelivered else {
+      await drafts.endDelivery(of: draft.id, isDelivered: false)
       await link.send(.notSent(call, draft: draft.id))
-      return delivery.guidance
+      let isQuotable = await isQuotable(subject, isShared: isShared)
+      let isPrompt = subject.key.product == .claudeCode && request.answers == nil
+      return delivery.fitForVoice(quoting: isQuotable, isFromHooks: isPrompt).guidance
     }
     hasSent = true
     deliveredDrafts.insert(draft.id)
-    await drafts.markDelivered(draft.id)
+    await drafts.endDelivery(of: draft.id, isDelivered: true)
     latestDelivered = draft.id
     awaited.insert(subject.key)
     if gate.draft?.id == draft.id { gate.clear() }
     await link.send(.sent(call, draft: draft.id))
     return "\(delivery.guidance) \(await turnToNextSession())"
+  }
+
+  /// Whether what the session or its hooks wrote may reach the voice.
+  private func isQuotable(_ session: SessionSummary, isShared: Bool) async -> Bool {
+    guard isShared else { return false }
+    return await sessions.hasWorkedOnly(within: session.workingDirectory, session: session.key)
   }
 
   /// Turns the call to the waiting session it has not yet dealt with that has waited longest,
@@ -403,12 +426,12 @@ extension CallConversation {
   /// - Returns: What to tell the model about the session the call now turns to.
   private func turn(to next: SessionSummary) async -> String {
     let isBack = awaited.remove(next.key) != nil || settled[next.key] != nil
-    subject = next
-    project = await projects(next)
+    let nextProject = await projects(next)
+    (subject, project) = (next, nextProject)
     await link.send(.discussing(call, next.key))
     return isBack
-      ? VoiceBriefing.comeback(of: next, sharesProject: project != nil)
-      : VoiceBriefing.handover(to: next, sharesProject: project != nil)
+      ? VoiceBriefing.comeback(of: next, sharesProject: nextProject != nil)
+      : VoiceBriefing.handover(to: next, sharesProject: nextProject != nil)
   }
 
   private func withdrawDraft() async {
@@ -496,6 +519,13 @@ extension CallConversation {
 extension SessionSummary {
   /// What tells one wait of a session from its next.
   fileprivate var turn: String { finishedTurn?.id ?? "" }
+
+  /// What of the agent's words counts toward the risk of `reply`: all of a multiple-choice
+  /// question the session is paused on, or else what its last message asks, for a reply that
+  /// rests on it.
+  fileprivate func question(answeredBy reply: String) -> String? {
+    ask?.agentWording ?? finishedTurn?.question(answeredBy: reply)
+  }
 }
 
 extension [SessionSummary] {
@@ -518,11 +548,25 @@ extension String {
 }
 
 extension PendingAsk {
-  /// The answers as the person sees and hears them: alone for one question, and under each
-  /// question's label for several.
-  fileprivate func wording(of answers: [String]) -> String {
+  private static let ordinals = ["First", "Second", "Third", "Fourth"]
+
+  /// Everything the agent wrote in asking: each question with its label and choices.
+  fileprivate var agentWording: String {
+    questions.flatMap { question in
+      [question.header, question.question]
+        + question.options.flatMap { [$0.label, $0.explanation].compactMap(\.self) }
+    }
+    .map(\.asSentence)
+    .joined(separator: "\n")
+  }
+
+  /// The answers as the person sees and hears them: alone for one question, and for several each
+  /// under its question's label, or under its place when the agent's words are to be left out.
+  fileprivate func wording(of answers: [String], namingQuestions: Bool) -> String {
     guard questions.count > 1 else { return answers.first ?? "" }
-    return zip(questions, answers).map { "\($0.header): \($1)." }.joined(separator: " ")
+    let labels =
+      namingQuestions ? questions.map { SecretScan.redact($0.header) } : Self.ordinals
+    return zip(labels, answers).map { "\($0): \($1)." }.joined(separator: " ")
   }
 }
 
@@ -552,6 +596,7 @@ extension InstructionRisk {
     switch self {
       case .production: "That one affects production"
       case .hardToUndo: "That one is hard to undo"
+      case .unclear: "I can’t tell how risky that one is"
     }
   }
 }
@@ -563,9 +608,8 @@ extension InstructionGate.Refusal {
         "Nothing is drafted. Draft the instruction, or the answers to the agent’s question, first."
       case .needsTap:
         """
-        Not sent. This instruction affects production or is hard to undo, as the voice said when \
-        it read it out, so a spoken yes is not enough: ask the developer to tap Send on the phone, \
-        which asks for Face ID.
+        Not sent. A spoken yes is not enough for this instruction, for the reason the voice gave \
+        when it read it out: ask the developer to tap Send on the phone, which asks for Face ID.
         """
       case .phoneLocked:
         """
@@ -617,5 +661,16 @@ extension Delivery {
         \(detail ?? "") Tell the developer plainly; the draft is still on their phone.
         """
     }
+  }
+
+  /// The delivery with the agent's explanation made fit to send to the voice: its secrets taken
+  /// out where it may be quoted, and otherwise left out.
+  fileprivate func fitForVoice(quoting isQuotable: Bool, isFromHooks: Bool) -> Self {
+    guard case let .refused(refusal, detail?) = self else { return self }
+    if isQuotable { return .refused(refusal, detail: SecretScan.redact(detail)) }
+    return .refused(
+      refusal,
+      detail: isFromHooks ? "The agent’s hooks turned the instruction down." : nil
+    )
   }
 }

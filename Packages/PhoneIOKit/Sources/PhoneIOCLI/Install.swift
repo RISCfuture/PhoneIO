@@ -64,7 +64,29 @@ struct Uninstall: AsyncParsableCommand {
     let changes = try await installer.removalChanges()
     guard yes || Confirmation.approves(changes) else { throw ExitCode.failure }
     try installer.uninstall(changes)
+    await stopPublishing()
     print(String(localized: "Uninstalled."))
+  }
+
+  /// Takes the phone link off the tailnet, through the helper when it is running, since it would
+  /// otherwise publish the link again.
+  private func stopPublishing() async {
+    do {
+      let client = HelperClient()
+      if await client.isHelperRunning {
+        try await client.withdrawDirectPath()
+      } else {
+        try await Tailscale().unpublish(loopbackPort: await SettingsStore().settings.phoneLinkPort)
+      }
+    } catch {
+      let command = "tailscale serve --https=\(Tailscale.servedPort) off"
+      print(
+        String(
+          localized:
+            "Tailscale may still be publishing the phone link. To stop it, run “\(command)”."
+        )
+      )
+    }
   }
 }
 

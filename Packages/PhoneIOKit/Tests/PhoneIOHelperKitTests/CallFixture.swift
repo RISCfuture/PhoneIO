@@ -8,6 +8,7 @@ import Testing
 struct CallFixture {
   static let grant = RelayGrant(sealed: "sealed", expires: .distantFuture)
   static let phone = PhoneRegistration(name: "iPhone", pushToken: "abcd", relayGrant: grant)
+    .withholdingTokens
 
   let link = PhoneLink()
   let settings: SettingsStore
@@ -116,6 +117,11 @@ actor ScriptedSessions: SessionAnswering {
   /// Has every instruction from now on turned down.
   func refuseReplies() {
     delivery = .refused(.sessionIsWorking, detail: nil)
+  }
+
+  /// Has every instruction from now on dropped by the agent, for the reason given.
+  func dropReplies(because reason: String) {
+    delivery = .refused(.agentRefused, detail: reason)
   }
 
   /// Has something happen while an instruction is on its way to a session.

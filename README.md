@@ -30,9 +30,10 @@ PhoneIO has not been released. Until it is, you build it from source. The
 1. The mod (Claude Code) or a command hook (Codex) reports each finished turn to the
    helper over a Unix socket.
 2. The helper decides whether the turn asks a question or is blocked. For a shared
-   project a small OpenAI model reads the end of the agent's answer, with secrets
-   blanked out; for any other project, or when the model can't be reached, the helper
-   judges by the closing words alone, on the Mac. A turn that only reports finished
+   project, when you seem to be away and the phone could be rung, a small OpenAI model
+   reads the last 2,000 characters of the agent's answer, with what look like secrets
+   blanked out; otherwise, or when the model can't be reached, the helper judges by the
+   closing words alone, on the Mac. A turn that only reports finished
    work doesn't ring; with **Notify my iPhone when a session finishes and asks
    nothing** on under **Settings ▸ Ringing**, the phone gets a notification instead
    once you are away.
@@ -172,7 +173,7 @@ directly. To go back, choose **Use PhoneIO’s Relay** or run `phoneio relay`.
 | `phoneio unpair` | Disconnects the paired phone |
 | `phoneio keys push …` | Rings with your own push key in place of the relay |
 | `phoneio relay [--url https://…]` | Rings through PhoneIO’s relay, or one you host |
-| `phoneio uninstall` | Removes the mod and the Codex hook |
+| `phoneio uninstall` | Removes the mod, the Codex hooks and unsent drafts and instructions; keeps settings and keys |
 
 In Claude Code, `/call-me` does what `phoneio leaving` does, and `/call-me off` what
 `phoneio back` does.
@@ -221,29 +222,49 @@ consults one, uses your Claude or Codex plan instead.
 ## Safety
 
 - Projects are opt-in by folder. For a session outside them, a call placed with
-  `phoneio call` includes nothing the session wrote and nothing from the folder.
+  `phoneio call` sends OpenAI nothing the session wrote and nothing from the folder. It
+  does send what you say, the Mac's name, how many other sessions wait, the instruction
+  drafted, whether that looks risky and was delivered, and, for a multiple-choice
+  question, how many questions there are.
 - A disk, your home folder and any folder that contains it can't be shared, and the
   helper asks before sharing a broad one such as Documents, Desktop or a hidden folder
   in your home folder.
 - A session that has worked anywhere outside the folder it is in now is left out of
   calls: nothing it wrote, asked or did earlier is passed on.
 - The voice agent's tools only read, and stay inside the project folder. They refuse
-  files that usually hold secrets (such as `.env` and `.p8` files) and blank out text
-  that looks like a key, token or password. That filter is a safeguard, not a
+  files whose names say they usually hold secrets (such as environment files, saved
+  logins, private keys and Terraform state) and blank out text that looks like a key,
+  token or password. That filter goes by names and patterns: it is a safeguard, not a
   guarantee.
-- Call audio goes to OpenAI. For a shared project, so do the agent's last message and
-  whatever the voice agent looks up to answer you.
+- Call audio, the Mac's name and the instructions drafted go to OpenAI. For a shared
+  project, so do the agent's last message, whatever the voice agent looks up to answer
+  you and, with no call in progress, the end of a turn the helper has a model judge.
+- A copy of a session runs through your own Claude Code or Codex, so what the voice agent
+  asks it goes to Anthropic or OpenAI under your plan.
 - Code, not the model, decides whether an instruction is sent. A spoken yes counts only
   after the voice has read the draft out, and only while the phone is unlocked, unless
   `allowsSpokenYesWhileLocked` is set in `~/.phoneio/settings.json`. A yes said while
   the phone is locked sends the instruction once the phone is unlocked.
-- An instruction that affects production (a deploy, a release, a push to the main
-  branch) or is hard to undo (a force push, a hard reset, deleting a branch or a
-  database, rotating a credential) needs a tap on **Send with Face ID** (or your
-  passcode). The voice and the phone say which of the two it is.
+- An instruction whose words point to something that affects production (a deploy, a
+  release, a push to or merge into a shared branch, taking a service offline, turning off
+  authentication or tests) or is hard to undo (a force push, discarding work, deleting a
+  database, exposing or rotating a credential, moving money, messaging groups of people,
+  closing things in bulk) needs a tap on **Send with Face ID** (or your passcode). So does
+  one that may be risky: a command, or text that isn't plain English. The voice and the
+  phone say which of the three it is.
+- That judgment goes by rules about words, not by what the agent will go on to do, so it
+  can miss. Check the draft before you confirm it.
+- The agent's question counts too: a "yes" to "Force-push main?" needs the same tap as
+  asking for the force push yourself.
 - Voice cannot approve permission prompts or change permission modes.
 - The phone and Mac talk with a pairing token, directly over your tailnet or through the
-  relay, encrypted end to end.
+  relay, encrypted end to end. The helper itself listens only on the loopback address and
+  on a Unix socket in `~/.phoneio`, a folder only your account can open.
+- Instruction text is kept only until it is delivered, or for two hours if it never is
+  (or until PhoneIO next runs after that).
+- Before the helper installs an update, it checks that the download is intact, signed with
+  Developer ID by the same team for the same app, and not an older build. It doesn't ask
+  Apple about notarization or revocation.
 
 ## Running your own relay
 
@@ -260,6 +281,21 @@ whose push key it holds. It reads these environment variables:
 | `GRANT_KEYS_RETIRED` | Optional: earlier grant keys, separated by commas, still honored |
 | `APP_IDENTIFIER` | The phone app’s bundle identifier; `codes.tim.PhoneIO` if unset |
 | `PORT` | The port to listen on; `8080` if unset |
+| `CLIENT_ADDRESS_HEADER` | Optional: the header in which your proxy names each client’s address, such as `Fly-Client-IP`; the connecting address is used if unset |
+
+The relay speaks plain HTTP, so put a proxy that terminates TLS in front of it.
+
+Set `CLIENT_ADDRESS_HEADER` only if every request comes through a proxy that sets that
+header itself or adds the client’s address last. Otherwise clients can forge it and dodge
+the limits. Behind a proxy without it, all clients count as one network and share its
+limits, including the 32 open connections. On Fly.io use `Fly-Client-IP`, which
+`fly.toml` already sets, and not `X-Forwarded-For`.
+
+The relay takes messages of up to 256 KiB, and keeps up to 1,000 links open at once, with
+up to 32 connections from one network.
+
+It keeps no list of grants, so it can’t cancel one. To void every grant at once, replace
+`GRANT_KEY` and leave the old key out of `GRANT_KEYS_RETIRED`.
 
 To host it on [Fly.io](https://fly.io), change the app name in `fly.toml` to your own,
 set the variables that hold keys as Fly secrets, and deploy from `Packages/PhoneIOKit`:
@@ -279,7 +315,8 @@ The link between the phone and the Mac uses the same relay address.
 
 ## Privacy
 
-There is no PhoneIO account. Calls go to OpenAI under your own key. A small relay, open
+There is no PhoneIO account. Calls go to OpenAI under your own key, and a copy of a session
+runs through your own Claude Code or Codex. A small relay, open
 source in this repository and hosted on [Fly.io](https://fly.io), passes rings and
 notifications on to Apple’s push service, and carries what the phone and the Mac say to
 each other when the phone can’t reach the Mac directly through Tailscale. That
@@ -289,14 +326,19 @@ key agreement for every connection, which the relay never holds.
 - **It receives** the iPhone’s two push tokens and whether they are for Apple’s
   development or production push service; and, for each ring or notification, a random
   call identifier and the caller name “PhoneIO”, or the notification’s text (which
-  names the project folder) and the session’s identifier.
-- **For the link** between the phone and the Mac, it sees their network addresses, a
-  random-looking identifier for the pair (derived from the pairing code, which it does
-  not reveal), and the size and timing of messages. It stores none of this.
+  names the shared folder), the session’s identifier and whether it offers to call back.
+  It can read these while it passes them on, and so can Fly.io’s systems, where TLS ends.
+- **For the link** between the phone and the Mac, it sees their network addresses, which
+  end is which, a random-looking identifier for the pair (derived from the pairing code,
+  which it does not reveal), and the size and timing of messages. It holds these in memory
+  while the link is open, along with messages it has yet to deliver.
 - **It keeps** nothing on disk and has no database. It encrypts the tokens into a grant
   that the phone gives to the Mac, which presents it with each ring. A grant lasts 30
-  days and is renewed automatically. Counts for rate limiting are held in memory, and
-  tokens and notification text are not logged.
+  days from when it was issued, and using it doesn’t extend it; only the phone can get a
+  new one, when it is in touch with the Mac. After you unpair and pair again, a Mac paired
+  before may still be able to ring the phone until its grant runs out. Counts for rate
+  limiting are held in memory. The relay’s own code doesn’t log tokens, notification text,
+  addresses or the pair’s identifier.
 - **It cannot read** sessions, instructions, drafts or call setup.
 - **It never receives** call audio, which goes from the phone straight to OpenAI, or your
   OpenAI key.
@@ -311,11 +353,15 @@ service receives. Both apps declare what they send about themselves in a
 
 Both apps can send crash reports to [Sentry](https://sentry.io), and neither does until
 you agree: each asks once, and **Send Crash Reports** in its settings changes the
-answer. A report holds the crash and a random identifier for the installation. Tracing,
-launch counting and network recording are off, breadcrumbs are reduced to their
-category, and paths, addresses and email addresses are blanked out of every message
-before it leaves (`Shared/CrashReporting.swift`, `Shared/ReportRedaction.swift`).
-Debug builds never report.
+answer. A report holds the error and the code that was running, the app's version, the
+device's model and memory, the system version, and a random identifier for the
+installation. It doesn't hold the device's name, language, region or time zone. Tracing,
+launch counting and network recording are off, and breadcrumbs are reduced to their kind
+and time. Web addresses, email addresses and recognizable paths are blanked out of messages
+before they leave, as a best effort: a bare file or project name or a short relative path
+can remain (`Shared/CrashReporting.swift`, `Shared/ReportRedaction.swift`,
+`Packages/PhoneIOKit/Sources/PhoneIOCore/Diagnostics/ReportScrubbing.swift`). Debug builds
+never report.
 
 ## Building and testing
 

@@ -48,7 +48,7 @@
     "A Mac" : {
 
     },
-    "A report holds crash and diagnostic data and a random identifier for this installation. It never holds what was said on a call, session content, file paths or keys." : {
+    "A report holds crash and diagnostic data and a random identifier for this installation. It doesn’t hold what was said on a call, session content or keys, and the file paths it recognizes are removed." : {
 
     },
     "About PhoneIO" : {
@@ -167,7 +167,7 @@
     "Idle" : {
 
     },
-    "If PhoneIO crashes or hits an error, it can send a report to help fix the bug. A report holds crash and diagnostic data and a random identifier for this installation, never what was said on a call, session content, file paths or keys. You can change this any time in PhoneIO’s settings." : {
+    "If PhoneIO crashes or hits an error, it can send a report to help fix the bug. A report holds crash and diagnostic data and a random identifier for this installation, not what was said on a call, session content or keys, and the file paths it recognizes are removed. You can change this any time in PhoneIO’s settings." : {
 
     },
     "If you’re on another call, end it, then call again." : {
@@ -205,6 +205,9 @@
 
     },
     "Listening…" : {
+
+    },
+    "May be risky" : {
 
     },
     "More than one answer is allowed." : {

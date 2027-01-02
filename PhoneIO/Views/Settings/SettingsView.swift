@@ -116,7 +116,8 @@ private struct CrashReportsSection: View {
         Text(
           """
           A report holds crash and diagnostic data and a random identifier for this installation. \
-          It never holds what was said on a call, session content, file paths or keys.
+          It doesn’t hold what was said on a call, session content or keys, and the file paths it \
+          recognizes are removed.
           """
         )
       } else {

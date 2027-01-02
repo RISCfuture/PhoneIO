@@ -30,8 +30,9 @@ Desktop or a hidden folder in your home folder.</p>
 
 <h2>What is sent to OpenAI</h2>
 
-<p>Every call sends the audio of the conversation, your Mac’s name, and any instruction or answer
-drafted in the call. What you say is sent whatever it is about.</p>
+<p>Every call sends the audio of the conversation, your Mac’s name, how many other sessions are
+waiting, and any instruction or answer drafted in the call, with whether it needs Face ID and whether
+it was delivered. What you say is sent whatever it is about.</p>
 
 <p>For a shared folder, OpenAI also receives:</p>
 
@@ -40,20 +41,27 @@ drafted in the call. What you say is sent whatever it is about.</p>
   <li>what the voice agent looks up to answer you: file contents, file names, search results, git
     status and recent commits, and the session’s recent prompts and answers;</li>
   <li>the answer from a copy of the session, when the voice agent asks it a question;</li>
-  <li>when a turn finishes, the end of the agent’s answer, which a small OpenAI model reads to decide
-    whether it needs you.</li>
+  <li>when no call is in progress and a turn finishes or stops on a question, the last 2,000 characters
+    of the agent’s message, which a small OpenAI model reads to decide whether it needs you. This
+    happens only when you seem to be away or said you were leaving, and your iPhone could be
+    rung.</li>
 </ul>
 
+<p>The copy of a session runs through Claude Code or Codex on your Mac, so the question it is asked and
+the session’s conversation go to Anthropic or OpenAI under your own plan.</p>
+
 <p>Before text from a session or a file is sent, PhoneIO blanks out what looks like a key, token or
-password, and it refuses to read files that usually hold secrets, such as <code>.env</code> and
-<code>.p8</code> files. This is best effort and can miss things, so don’t share a folder whose
+password, and it refuses to read files whose names say they usually hold secrets, such as
+<code>.env</code> files, saved logins, private keys and Terraform state. Their names can still appear in
+a file list or git status. This is best effort and can miss things, so don’t share a folder whose
 contents you wouldn’t send to OpenAI.</p>
 
 <h2>What isn’t sent</h2>
 
 <p>Nothing a session wrote and nothing from its files is sent for folders you haven’t shared. You can
 still call about a waiting session there with <strong>Call Me About This</strong>, and pass it an
-instruction.</p>
+instruction. If it is paused on a multiple-choice question, OpenAI learns that and how many questions
+there are, not what they say.</p>
 
 <p>A session that has worked anywhere outside the folder it is in now is left out of calls. It
 doesn’t show as waiting and doesn’t ring, and nothing it wrote, asked or did earlier is passed

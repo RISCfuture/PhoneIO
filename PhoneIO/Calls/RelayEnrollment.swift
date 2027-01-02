@@ -5,7 +5,6 @@ import PhoneIOCore
 /// Obtains a relay’s grant for this phone’s push tokens and keeps it for as long as the app runs.
 final class RelayEnrollment {
   private static let log = Logger(subsystem: "codes.tim.PhoneIO", category: "relay")
-  private static let grantLifetime: TimeInterval = 30 * 24 * 60 * 60
 
   /// Called when the relay issues a grant.
   var onGrant: () -> Void = {}
@@ -70,8 +69,7 @@ final class RelayEnrollment {
   }
 
   private func hasFreshGrant(for registration: RelayRegistration) -> Bool {
-    guard let grant = grant(for: registration) else { return false }
-    return grant.expires.timeIntervalSinceNow > Self.grantLifetime / 2
+    grant(for: registration)?.isDueForRenewal(at: .now) == false
   }
 
   private func fulfill(_ request: Request) async {

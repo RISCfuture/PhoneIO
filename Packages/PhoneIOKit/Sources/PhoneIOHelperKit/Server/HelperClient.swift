@@ -119,6 +119,14 @@ extension HelperClient {
     _ = try await execute(request, timeout: Self.queryTimeout)
   }
 
+  /// Has the helper stop publishing the phone link through Tailscale, until it is next asked to
+  /// pair a phone or starts afresh.
+  public func withdrawDirectPath() async throws {
+    var request = HTTPClientRequest(url: url(for: "direct-path"))
+    request.method = .DELETE
+    _ = try await execute(request, timeout: Self.replyTimeout)
+  }
+
   /// What the helper sees of the person's presence, and what it makes of each waiting session.
   public func awayStatus() async throws -> AwayStatus {
     try await send(HTTPClientRequest(url: url(for: "presence")), timeout: Self.queryTimeout)

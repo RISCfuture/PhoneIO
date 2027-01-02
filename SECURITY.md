@@ -21,7 +21,12 @@ credited in the changelog unless you ask otherwise.
 ## Scope
 
 Reports about what a call can read from your Mac, how it blanks out secrets, how an instruction
-is confirmed before it is sent, how the phone pairs with and talks to the Mac, how the helper
-stores the OpenAI and push keys in the keychain, or how the push relay (`phoneio-relay`) seals
-grants, limits requests and handles what it receives are in scope. Vulnerabilities in Claude Code,
+is judged risky, confirmed and stored before it is sent, how the phone pairs with and talks to
+the Mac, how the helper stores the OpenAI and push keys in the keychain, how it checks an update
+before installing it, what a crash report holds, or how the push relay (`phoneio-relay`) seals
+grants, limits requests and handles what it receives are in scope.
+
+Blanking out secrets, judging an instruction's risk and removing details from crash reports go by
+patterns and words, so they are best effort and some misses are expected. A miss is still worth
+reporting, especially a common wording or a common kind of key. Vulnerabilities in Claude Code,
 Codex, Tailscale, Fly.io, Apple's push service or OpenAI's services belong with their makers.

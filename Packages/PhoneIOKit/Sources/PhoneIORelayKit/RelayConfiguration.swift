@@ -1,6 +1,6 @@
 public import Foundation
+public import HTTPTypes
 import Hummingbird
-import HummingbirdWebSocket
 
 /// What is wrong with the environment the relay was started in.
 public enum RelayConfigurationError: Error, Equatable, CustomStringConvertible {
@@ -35,6 +35,10 @@ public struct RelayConfiguration: Sendable {
   /// Earlier sealing keys, whose grants are honored until they expire.
   public let retiredGrantKeys: [Data]
 
+  /// The header in which a trusted proxy names the address of each client; `nil` when clients
+  /// connect to the relay themselves, and such a header is theirs to write.
+  public let clientAddressField: HTTPField.Name?
+
   /// Reads the configuration from environment variables.
   ///
   /// - Throws: A ``RelayConfigurationError`` naming the first variable that is absent or malformed.
@@ -52,6 +56,7 @@ public struct RelayConfiguration: Sendable {
     }
     self.grantKey = grantKey
     retiredGrantKeys = try variables.keys(.retiredGrantKeys)
+    clientAddressField = try variables.fieldName(.clientAddressHeader)
   }
 
   /// The names of the environment variables the relay reads.
@@ -70,6 +75,10 @@ public struct RelayConfiguration: Sendable {
 
     /// Earlier sealing keys in Base64, separated by commas.
     case retiredGrantKeys = "GRANT_KEYS_RETIRED"
+
+    /// The header in which the proxy in front of the relay names each client's address, which it
+    /// must set itself whatever the client sent.
+    case clientAddressHeader = "CLIENT_ADDRESS_HEADER"
   }
 
   private struct Variables {
@@ -92,6 +101,12 @@ public struct RelayConfiguration: Sendable {
       guard let text = text(variable) else { return nil }
       guard let number = Int(text) else { throw .malformed(variable: variable.rawValue) }
       return number
+    }
+
+    func fieldName(_ variable: Variable) throws(RelayConfigurationError) -> HTTPField.Name? {
+      guard let text = text(variable) else { return nil }
+      guard let name = HTTPField.Name(text) else { throw .malformed(variable: variable.rawValue) }
+      return name
     }
 
     func keys(_ variable: Variable) throws(RelayConfigurationError) -> [Data] {
@@ -123,12 +138,11 @@ public struct RelayService: Sendable {
         key: configuration.grantKey,
         retiredKeys: configuration.retiredGrantKeys
       ),
-      apple: apple
+      apple: apple,
+      clientAddressField: configuration.clientAddressField
     )
-    let application = Application(
-      router: server.router(),
-      server: .http1WebSocketUpgrade(webSocketRouter: server.linkRouter()),
-      configuration: .init(address: .hostname("0.0.0.0", port: configuration.port))
+    let application = server.application(
+      listeningAt: .hostname("0.0.0.0", port: configuration.port)
     )
     do {
       try await application.runService()

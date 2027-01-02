@@ -77,6 +77,22 @@ struct `Installing the mod and the hooks` {
   }
 
   @Test
+  func `closes an existing helper folder to other accounts`() async throws {
+    let folder = sandbox.paths.directory.path
+    try FileManager.default.createDirectory(
+      atPath: folder,
+      withIntermediateDirectories: true,
+      attributes: [.posixPermissions: 0o755]
+    )
+    let installer = sandbox.installer
+
+    try installer.install(try await installer.installationChanges())
+
+    let attributes = try FileManager.default.attributesOfItem(atPath: folder)
+    #expect(attributes[.posixPermissions] as? Int == 0o700)
+  }
+
+  @Test
   func `writes nothing when a file was edited after its change was reviewed`() async throws {
     try sandbox.write(claudeSettings: Self.claudeSettings, codexHooks: Self.codexHooks)
     let installer = sandbox.installer

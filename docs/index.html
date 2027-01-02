@@ -170,10 +170,10 @@
                 Nothing goes to the session until you confirm it.</p>
             </div>
             <div class="beat" data-scene="5">
-              <h2>Risky instructions need a tap and Face ID</h2>
-              <p>Confirm an ordinary instruction aloud or with a tap. One that deploys, pushes to a
-                shared branch or destroys something for good is marked as risky, and a spoken yes
-                isn’t enough to send it.</p>
+              <h2>Instructions that look risky need a tap and Face ID</h2>
+              <p>Confirm an ordinary instruction aloud or with a tap. When the words point to a deploy,
+                a push to a shared branch or something hard to undo, a spoken yes isn’t enough to send
+                it. This is judged from the words and can miss, so check the draft.</p>
             </div>
             <div class="beat" data-scene="6">
               <h2>The instruction goes to the session</h2>
@@ -266,12 +266,15 @@
             <h2>Privacy and security</h2>
             <p>There’s no PhoneIO account, and calls only cover the project folders you share. The
               voice agent’s tools only read. Code, not the model, decides whether an instruction is
-              sent, and nothing is sent until you confirm it. Secrets are blanked out
-              on a best-effort basis, which is a safeguard and not a guarantee.</p>
+              sent, and nothing is sent until you confirm it. Blanking out secrets and spotting risky
+              instructions both go by patterns and words. They are safeguards, not guarantees.</p>
             <h3>What leaves your devices</h3>
-            <p>Your code and your calls stay between your Mac, your phone and OpenAI. A small relay
-              passes rings and notifications on to Apple, and carries what your Mac and phone say
-              to each other, encrypted end to end, when they aren’t connected directly. See <a href="privacy.html">what leaves your devices</a>.</p>
+            <p>Calls go to OpenAI under your own key, with material from the folders you share. The
+              voice agent can also ask a copy of a session, which runs through your own Claude Code
+              or Codex. A small relay passes rings and notifications on to Apple, and carries what
+              your Mac and phone say to each other, encrypted end to end, when they aren’t connected
+              directly. The helper checks GitHub for updates, and crash reports go to Sentry only if
+              you agree. See <a href="privacy.html">what leaves your devices</a>.</p>
           </div>
           <div class="checklist">
             <h3>Before anything is sent</h3>
@@ -280,7 +283,7 @@
               <li>Voice agent’s tools<span class="response">READ ONLY</span></li>
               <li>The draft<span class="response">READ BACK</span></li>
               <li>Spoken yes<span class="response">PHONE UNLOCKED</span></li>
-              <li>Deploy, push to main, delete<span class="response">TAP AND FACE ID</span></li>
+              <li>Wording that looks risky<span class="response">TAP AND FACE ID</span></li>
               <li>Permission prompts<span class="response">AT THE MAC</span></li>
             </ul>
           </div>
@@ -344,9 +347,11 @@
             the Mac.</p>
 
           <h3>What goes to OpenAI?</h3>
-          <p>The audio of your calls, and, for folders you share, the session’s last message and
-            what the voice agent looks up. The <a href="privacy.html">privacy policy</a> lists
-            everything.</p>
+          <p>The audio of your calls, your Mac’s name and the instructions you draft. For folders you
+            share, also the session’s last message and what the voice agent looks up. When you’re
+            away and no call is in progress, the end of an agent’s message in a shared folder can go
+            to a small OpenAI model that decides whether to ring you. The
+            <a href="privacy.html">privacy policy</a> lists everything.</p>
 
           <h3>Do I need to be on the same Wi-Fi?</h3>
           <p>No. There is no network to set up: the phone reaches your Mac through PhoneIO’s relay,

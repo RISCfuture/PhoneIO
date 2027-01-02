@@ -54,7 +54,8 @@ where the command is.</p>
   <tr><td><code>keys push --key-file &lt;file> --key-id &lt;id> --team-id &lt;id> [--app-id &lt;id>] [--production]</code></td><td>Stores your own Apple push key, used in place of the relay.</td></tr>
   <tr><td><code>relay [--url &lt;address>]</code></td><td>Rings through PhoneIO’s relay, or the one you host at the address.</td></tr>
   <tr><td><code>install [--skip-claude] [--skip-codex] [--yes]</code></td><td>Adds the mod and hooks, after showing the changes.</td></tr>
-  <tr><td><code>uninstall [--yes]</code></td><td>Takes them out again, after showing the changes.</td></tr>
+  <tr><td><code>uninstall [--yes]</code></td><td>Takes them out again, after showing the changes, and deletes unsent
+    drafts and instructions. Your settings and keys stay.</td></tr>
   <tr><td><code>doctor</code></td><td>Checks that PhoneIO Helper, the mod, the hooks, the OpenAI key, a way to ring (a relay or your own push key) and the paired iPhone are in place, and says whether the iPhone reaches the Mac through the relay, or through Tailscale or the relay.</td></tr>
 </table>
 

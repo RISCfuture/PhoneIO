@@ -90,7 +90,7 @@ struct ProjectTools: Sendable {
         return status.text.contains("not a git repository")
           ? "This folder is not a git repository." : "The git status could not be read."
       }
-      let log = try await runGit(["log", "--oneline", "-5"])
+      let log = try await runGit(["log", "--oneline", "-5", "--", "."])
       return Self.finish(
         status.text + (log.status == 0 ? log.text : "No commits yet."),
         narrowing: "Narrow it by searching or listing a subfolder instead."

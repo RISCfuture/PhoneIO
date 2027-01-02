@@ -1,3 +1,4 @@
+import CryptoKit
 public import Foundation
 @_exported public import PhoneIORelayProtocol
 
@@ -57,6 +58,10 @@ public enum CallCancellation: String, Sendable {
 extension CallCancellation: Codable {}
 
 /// What identifies a phone to the helper and lets the helper ring it.
+///
+/// Whoever holds a phone's push tokens can have a relay grant leave to ring it for as long as the
+/// tokens last, so only a helper that rings with its own push key is given them. Any other gets a
+/// relay's grant, which runs out.
 public struct PhoneRegistration: Codable, Sendable, Equatable {
   /// What the helper's notifications and the phone app agree on.
   public typealias Alert = PhoneAlert
@@ -64,14 +69,33 @@ public struct PhoneRegistration: Codable, Sendable, Equatable {
   /// The phone's name, for display.
   public let name: String
 
-  /// The PushKit token, hex-encoded; absent until the system issues one.
+  /// Tells whether two registrations are for the same tokens, without giving them away; absent
+  /// until the system issues a PushKit token.
+  public let tokenFingerprint: String?
+
+  /// The PushKit token, hex-encoded; absent when withheld, and until the system issues one.
   public let pushToken: String?
 
-  /// The token for notifications, hex-encoded; absent until the system issues one.
+  /// The token for notifications, hex-encoded; absent when withheld, and until the system issues
+  /// one.
   public let alertToken: String?
 
   /// A relay's leave to ring this phone; absent when the phone has not asked a relay for one.
   public let relayGrant: RelayGrant?
+
+  /// Whether the phone can take calls, given leave to ring it.
+  public var takesCalls: Bool { tokenFingerprint != nil }
+
+  /// This registration with the tokens left out.
+  public var withholdingTokens: Self {
+    .init(
+      name: name,
+      tokenFingerprint: tokenFingerprint,
+      pushToken: nil,
+      alertToken: nil,
+      relayGrant: relayGrant
+    )
+  }
 
   public init(
     name: String,
@@ -79,10 +103,55 @@ public struct PhoneRegistration: Codable, Sendable, Equatable {
     alertToken: String? = nil,
     relayGrant: RelayGrant? = nil
   ) {
+    self.init(
+      name: name,
+      tokenFingerprint: pushToken.map { Self.fingerprint(of: $0, alertToken) },
+      pushToken: pushToken,
+      alertToken: alertToken,
+      relayGrant: relayGrant
+    )
+  }
+
+  private init(
+    name: String,
+    tokenFingerprint: String?,
+    pushToken: String?,
+    alertToken: String?,
+    relayGrant: RelayGrant?
+  ) {
     self.name = name
+    self.tokenFingerprint = tokenFingerprint
     self.pushToken = pushToken
     self.alertToken = alertToken
     self.relayGrant = relayGrant
+  }
+
+  private static func fingerprint(of pushToken: String, _ alertToken: String?) -> String {
+    Data(SHA256.hash(data: Data("\(pushToken) \(alertToken ?? "")".utf8))).base64EncodedString()
+  }
+
+  /// The same phone holding a different grant, or none.
+  public func with(grant: RelayGrant?) -> Self {
+    .init(
+      name: name,
+      tokenFingerprint: tokenFingerprint,
+      pushToken: pushToken,
+      alertToken: alertToken,
+      relayGrant: grant
+    )
+  }
+
+  /// This registration with whatever it lacks of the tokens and the grant that an earlier one
+  /// gave, when both are for the same tokens.
+  public func completed(by earlier: Self?) -> Self {
+    guard let earlier, takesCalls, tokenFingerprint == earlier.tokenFingerprint else { return self }
+    return .init(
+      name: name,
+      tokenFingerprint: tokenFingerprint,
+      pushToken: pushToken ?? earlier.pushToken,
+      alertToken: alertToken ?? earlier.alertToken,
+      relayGrant: relayGrant ?? earlier.relayGrant
+    )
   }
 }
 
@@ -148,9 +217,12 @@ public enum HelperMessage: Codable, Sendable, Equatable {
   /// Why the call has gone quiet, or `nil` once somebody speaks again.
   case lull(CallID, CallLull?)
 
-  /// The relay the helper rings through, for the phone to ask for a grant; sent as the phone
-  /// connects.
+  /// The relay the helper rings through, for the phone to ask for a grant; sent when the helper
+  /// has none, or one that is due for renewal.
   case relay(URL)
+
+  /// The helper rings with its own push key and lacks the phone's push tokens.
+  case tokensNeeded
 
   /// How the phone reaches the helper from the next connection on; sent as the phone connects
   /// and whenever either way changes.

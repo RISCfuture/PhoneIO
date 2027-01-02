@@ -15,7 +15,7 @@ public enum PhoneStanding: Sendable, Equatable {
 extension HelperSettings {
   /// How far the phone in these settings has come.
   public var phoneStanding: PhoneStanding {
-    guard let phone, phone.pushToken != nil else { return .unpaired }
+    guard let phone, phone.takesCalls else { return .unpaired }
     return canRingPhone ? .ready(name: phone.name) : .unregistered(name: phone.name)
   }
 }

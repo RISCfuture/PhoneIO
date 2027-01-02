@@ -33,12 +33,16 @@ public struct HelperPaths: Sendable {
     self.directory = directory
   }
 
-  /// Creates the directory, readable by its owner alone.
+  /// Creates the directory if need be, and makes it readable by its owner alone.
   public func prepareDirectory() throws {
     try FileManager.default.createDirectory(
       at: directory,
       withIntermediateDirectories: true,
       attributes: [.posixPermissions: Self.ownerOnly]
+    )
+    try FileManager.default.setAttributes(
+      [.posixPermissions: Self.ownerOnly],
+      ofItemAtPath: directory.resolvingSymlinksInPath().path
     )
   }
 }

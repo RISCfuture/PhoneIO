@@ -5,6 +5,8 @@ import SwiftUI
 struct PhoneIOHelperApp: App {
   @State private var model = HelperModel()
 
+  @NSApplicationDelegateAdaptor private var delegate: QuitDelegate
+
   @AppStorage(SetupModel.finishedKey, store: LaunchEnvironment.defaults)
   private var hasFinishedSetup = false
 
@@ -16,7 +18,11 @@ struct PhoneIOHelperApp: App {
     } label: {
       StatusLabel(condition: model.overview.condition)
         .modifier(OpensLaunchWindow())
-        .task { await model.run() }
+        .modifier(OpensUpdateWindow(updates: model.updates))
+        .task {
+          delegate.willQuit = model.stopPublishingBeforeQuitting
+          await model.run()
+        }
     }
     .menuBarExtraStyle(.window)
 
@@ -31,6 +37,13 @@ struct PhoneIOHelperApp: App {
 
     Window("About PhoneIO Helper", id: HelperWindow.about.rawValue) {
       AboutView()
+    }
+    .windowResizability(.contentSize)
+    .restorationBehavior(.disabled)
+    .defaultLaunchBehavior(.suppressed)
+
+    Window("Software Update", id: HelperWindow.update.rawValue) {
+      UpdateWindow(updates: model.updates)
     }
     .windowResizability(.contentSize)
     .restorationBehavior(.disabled)
@@ -51,5 +64,14 @@ struct PhoneIOHelperApp: App {
   init() {
     guard !LaunchEnvironment.isIsolated else { return }
     CrashReporting.start()
+  }
+}
+
+/// Runs what has to happen before the app exits.
+final class QuitDelegate: NSObject, NSApplicationDelegate {
+  var willQuit: (() -> Void)?
+
+  func applicationWillTerminate(_: Notification) {
+    willQuit?()
   }
 }

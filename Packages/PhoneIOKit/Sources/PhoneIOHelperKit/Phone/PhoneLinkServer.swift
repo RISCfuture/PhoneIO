@@ -1,6 +1,7 @@
 import HTTPTypes
 import Hummingbird
 import HummingbirdWebSocket
+import NIOCore
 import PhoneIOCore
 
 /// Serves the phone link on a loopback port; Tailscale carries it to the phone.
@@ -19,7 +20,11 @@ struct PhoneLinkServer: Sendable {
   }
 
   /// Runs until the task is cancelled.
-  func run() async throws {
+  ///
+  /// - Parameter onServerRunning: Told of the listening channel once a phone can connect to it.
+  func run(
+    onServerRunning: @escaping @Sendable (any Channel) async -> Void = { _ in }
+  ) async throws {
     let router = Router(context: BasicWebSocketRequestContext.self)
     router.ws("link") { request, _ in
       isAuthorized(request) ? .upgrade([:]) : .dontUpgrade
@@ -28,8 +33,12 @@ struct PhoneLinkServer: Sendable {
     }
     let application = Application(
       router: Router(),
-      server: .http1WebSocketUpgrade(webSocketRouter: router),
-      configuration: .init(address: .hostname("127.0.0.1", port: port))
+      server: .http1WebSocketUpgrade(
+        webSocketRouter: router,
+        configuration: .init(ws: .init(maxFrameSize: Self.messageLimit))
+      ),
+      configuration: .init(address: .hostname("127.0.0.1", port: port)),
+      onServerRunning: onServerRunning
     )
     try await application.run()
   }

@@ -110,7 +110,7 @@ extension SetupModel {
     mark(.phone, isDone: setup.canRingPhone)
     mark(.projects, isDone: !projects.isEmpty)
     phoneName = setup.phone?.name
-    awaitsPhoneRegistration = setup.phone?.pushToken != nil && !setup.canRingPhone
+    awaitsPhoneRegistration = setup.phone?.takesCalls == true && !setup.canRingPhone
     hasChecked = true
     if progress.isComplete { LaunchEnvironment.defaults.set(true, forKey: Self.finishedKey) }
   }
@@ -153,6 +153,8 @@ extension SetupModel {
     guard pendingInstallation?.id == installation.id else { return }
     do {
       try carryOut(installation)
+      // A failure is logged by the helper, and quitting it withdraws the link again.
+      if installation.kind == .uninstall { try? await client.withdrawDirectPath() }
       pendingInstallation = nil
     } catch InstallationError.changedSinceReview {
       await prepare(installation.kind, isRevised: true)

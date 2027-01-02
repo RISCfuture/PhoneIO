@@ -20,9 +20,9 @@ struct AsksAboutCrashReports: ViewModifier {
         Text(
           """
           If PhoneIO Helper crashes, it can send a report to help fix the bug. A report holds \
-          crash and diagnostic data and a random identifier for this installation. It never holds \
-          what a session or a call said, file paths or keys. You can change this at any time in \
-          Settings ▸ General.
+          crash and diagnostic data and a random identifier for this installation. It doesn’t hold \
+          what a session or a call said, or keys, and the file paths it recognizes are removed. \
+          You can change this at any time in Settings ▸ General.
           """
         )
       }

@@ -11,6 +11,8 @@ public struct HelperServices: Sendable {
   public let calls: CallCoordinator
   public let away: AwayMonitor
 
+  private let drafts: DraftLedger
+
   /// The way the phone reaches the link without a relay, when there is one.
   public let directPath: DirectPath
 
@@ -43,6 +45,7 @@ public struct HelperServices: Sendable {
     self.settings = settings
     self.secrets = secrets
     link = PhoneLink()
+    drafts = DraftLedger(paths: paths)
     calls = CallCoordinator(
       link: link,
       settings: settings,
@@ -50,7 +53,7 @@ public struct HelperServices: Sendable {
       push: push,
       voice: voice,
       ledger: SpendingLedger(paths: paths),
-      drafts: DraftLedger(paths: paths)
+      drafts: drafts
     )
     away = AwayMonitor(
       registry: registry,
@@ -75,7 +78,9 @@ public struct HelperServices: Sendable {
       voice: OpenAILiveVoice(settings: settings, secrets: secrets),
       presence: AbsentPresence.isRequested ? AbsentPresence() : SystemPresence(),
       classifier: OpenAITurnClassifier(settings: settings, secrets: secrets),
-      directPath: DirectPath(publisher: Tailscale(), settings: settings)
+      directPath: DirectPath(publisher: Tailscale(), settings: settings) {
+        (try? secrets.read(.pairingToken)) != nil
+      }
     )
   }
 
@@ -100,6 +105,8 @@ public struct HelperServices: Sendable {
       group.addTask { await calls.run() }
       group.addTask { await away.run() }
       group.addTask { await showSessionsOnPhone() }
+      group.addTask { await drafts.keepPurged() }
+      group.addTask { await registry.keepOutboxPurged() }
       try await group.next()
       group.cancelAll()
     }
@@ -131,7 +138,7 @@ public struct HelperServices: Sendable {
 
   private func showSessionsOnPhone() async {
     for await summaries in await registry.updates() {
-      await link.send(.sessions(summaries))
+      await link.send(.sessions(summaries.fittingThePhoneLink))
     }
   }
 }

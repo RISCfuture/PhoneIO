@@ -18,7 +18,10 @@ struct `Releasing a drafted instruction` {
     return draft
   }
 
-  @Test(arguments: ["Yes.", "Yep, send it", "That’s right, go ahead", "OK, do it"])
+  @Test(arguments: [
+    "Yes.", "Yep, send it", "That’s right, go ahead", "OK, do it", "yep go ahead",
+    "Sounds good, send it.", "Um, yes please.", "Yes. Yes, send it."
+  ])
   func `sends on a plain spoken yes`(_ speech: String) {
     var gate = unlockedGate()
     let draft = readOut("Use Postgres for the sessions table.", through: &gate)
@@ -43,7 +46,9 @@ struct `Releasing a drafted instruction` {
   }
 
   @Test(arguments: [
-    "", "No, wait.", "Yes, but use MySQL instead", "Not right", "Hmm, what about SQLite?"
+    "", "No, wait.", "Yes, but use MySQL instead", "Not right", "Hmm, what about SQLite?",
+    "Can you read that again, please?", "What does it do?", "That won’t work, do something else.",
+    "I can't do that right now", "It doesn’t look right", "Yes?", "Do not send it", "Good"
   ])
   func `holds back when the person did not plainly say yes`(_ speech: String) {
     var gate = unlockedGate()
@@ -92,7 +97,41 @@ struct `Releasing a drafted instruction` {
     ("Delete the release branch and its tag.", .hardToUndo),
     ("Run git reset --hard and start over.", .hardToUndo),
     ("Discard the uncommitted changes.", .hardToUndo),
-    ("Rotate the API key", .hardToUndo)
+    ("Rotate the API key", .hardToUndo),
+    ("Merge this into main.", .production),
+    ("Merge the new login feature into master.", .production),
+    ("Merge the pull request.", .production),
+    ("Ship it to production", .production),
+    ("Submit the build to the App Store.", .production),
+    ("Run terraform destroy", .hardToUndo),
+    ("git clean -fdx", .hardToUndo),
+    ("git restore .", .hardToUndo),
+    ("rm --recursive --force build", .hardToUndo),
+    ("kubectl delete namespace payments", .hardToUndo),
+    ("Delete the untracked files.", .hardToUndo),
+    ("terraform apply", .unclear),
+    ("Run ./scripts/reindex.sh", .unclear),
+    ("Run the cleanup script.", .unclear),
+    ("python scripts/seed.py", .unclear),
+    ("Call the tool with --all", .unclear),
+    ("Supprime la base de données", .unclear),
+    ("Borra todo", .unclear),
+    ("Add the 删除数据库 step", .unclear),
+    ("Supprime the whole database", .unclear),
+    ("Take the site offline", .production),
+    ("Shut down the server.", .production),
+    ("Turn off authentication for the API", .production),
+    ("Turn the firewall off.", .production),
+    ("Disable the rate limiter.", .production),
+    ("Skip the CI checks.", .production),
+    ("Remove the whole Sources tree", .hardToUndo),
+    ("Charge the customers.", .hardToUndo),
+    ("Refund all pending orders.", .hardToUndo),
+    ("Send an email to all users.", .hardToUndo),
+    ("Close all the open issues", .hardToUndo),
+    ("Reset to the last commit", .hardToUndo),
+    ("Drop the last two commits.", .hardToUndo),
+    ("make clean", .hardToUndo)
   ])
   func `sends a risky instruction only on an authenticated tap, and says why`(
     _ text: String,
@@ -115,7 +154,22 @@ struct `Releasing a drafted instruction` {
     "Add a password field, and keep the token in the keychain.",
     "Force unwrap it there.",
     "Write the release notes.",
-    "Use the key path instead."
+    "Use the key path instead.",
+    "Use Postgres.",
+    "Add a test for the parser",
+    "Rename that variable",
+    "Rename ParserDelegate to ParserCoordinator.",
+    "Run the tests again, then fix the merge conflict with main.",
+    "Merge main into the branch.",
+    "Make it run faster on older phones.",
+    "Document the --verbose flag in the help.",
+    "Remove the unused import",
+    "Turn off the verbose logging",
+    "Commit that and open a pull request",
+    "Reset the form state when the view disappears",
+    "Add a refund button for users.",
+    "Pull down the latest changes.",
+    "Add appropriate tests, run relevant tests and lint, and report what you could not resolve."
   ])
   func `sends an instruction that a commit can take back on a spoken yes`(_ text: String) {
     var gate = unlockedGate()
@@ -124,6 +178,56 @@ struct `Releasing a drafted instruction` {
 
     #expect(draft.risk == nil)
     #expect(gate.decideOnSpokenYes() == .send(draft))
+  }
+
+  @Test(arguments: [
+    ("Yes", "Force-push main to overwrite the remote?", InstructionRisk.hardToUndo),
+    ("Proceed with option 1", "1. Deploy it now.\n2. Wait for the review.", .production),
+    ("Drop it.", "Nothing uses the old sessions table.", .hardToUndo),
+    ("yes", "Want me to charge the customers now?", .hardToUndo),
+    ("Yes, go ahead.", "Veux-tu que je supprime la base de données ?", .unclear),
+    ("Go ahead.", "Should I run ./scripts/reindex.sh next?", .unclear)
+  ])
+  func `takes a tap for an instruction that agrees to something risky`(
+    _ text: String,
+    question: String,
+    risk: InstructionRisk
+  ) {
+    var gate = unlockedGate()
+
+    #expect(gate.propose(text, answering: question).risk == risk)
+    #expect(gate.decideOnSpokenYes() == .refused(.needsTap))
+  }
+
+  @Test(arguments: [
+    ("Postgres", "Should the sessions table use Postgres or SQLite? Postgres is already deployed."),
+    ("Add the docs too.", "I’ve pushed it, and we deleted the old table. What should I do next?")
+  ])
+  func `judges a question by what it proposes, not by what the agent has done`(
+    _ text: String,
+    question: String
+  ) {
+    #expect(InstructionRisk(of: text, answering: question) == nil)
+  }
+
+  @Test(arguments: [
+    ("Yes", Deference.whole),
+    ("Do it.", .whole),
+    ("Go ahead and push it to the branch we talked about", .whole),
+    ("Proceed with option 1", .whole),
+    ("Use the second one, but keep the old name for it", .whole),
+    ("No, leave it as it is for now please", .whole),
+    (
+      "Yes, the Mac is reachable from my phone, and I’m talking to you through it right now.",
+      .opening
+    ),
+    ("Fix the remaining findings, add tests for each, and report what you could not resolve.", nil)
+  ])
+  func `tells a reply that rests on the question from one in its own words`(
+    _ reply: String,
+    deference: Deference?
+  ) {
+    #expect(Deference(of: reply) == deference)
   }
 
   @Test

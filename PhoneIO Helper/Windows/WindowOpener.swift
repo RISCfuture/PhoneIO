@@ -6,6 +6,7 @@ import SwiftUI
 enum HelperWindow: String {
   case setup
   case about
+  case update
 }
 
 /// Opens the helper's windows in front of whatever the person was using.

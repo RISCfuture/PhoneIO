@@ -6,9 +6,10 @@ import Sentry
 /// A report is sent for a crash, a hang, or a launch that follows the system ending the app. A
 /// call is about somebody's code, so nothing beyond that event itself leaves the device:
 /// `sendDefaultPii` stays off, nothing is traced or profiled, launches are not counted, network
-/// requests are not recorded, breadcrumbs keep only their category and level, and every event
-/// string passes through ``ReportRedaction``. The only thing a report carries about the person is
-/// a random installation identifier, minted on this device and tied to nothing else.
+/// requests are not recorded, breadcrumbs keep only their category and level, every event string
+/// passes through ``ReportRedaction``, and the description of the device is cut down to its model,
+/// system version and memory. The only identifier a report carries for the installation is a
+/// random one, minted on this device and derived from neither it nor the person.
 ///
 /// Nothing is sent until the person agrees, in the first-launch prompt or in Settings.
 nonisolated enum CrashReporting {

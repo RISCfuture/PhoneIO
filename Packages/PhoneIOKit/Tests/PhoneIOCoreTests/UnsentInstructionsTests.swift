@@ -51,4 +51,17 @@ struct `Holding instructions until a session takes them` {
 
     #expect(unsent.leftovers(besides: nil).isEmpty)
   }
+
+  @Test
+  func `purges an instruction once it is due, without waiting for another draft`() {
+    var unsent = UnsentInstructions()
+    let drafted = Date.now
+    unsent.take(plain, in: call, for: nil, at: drafted)
+    unsent.take(risky, in: CallID(), for: nil, at: drafted + 60)
+
+    unsent.purgeExpired(at: drafted + UnsentInstructions.shelfLife)
+
+    #expect(unsent.all.map(\.draft) == [risky])
+    #expect(unsent.nextExpiry == drafted + 60 + UnsentInstructions.shelfLife)
+  }
 }

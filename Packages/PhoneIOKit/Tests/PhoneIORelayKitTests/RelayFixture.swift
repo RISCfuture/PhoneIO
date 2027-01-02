@@ -42,6 +42,9 @@ actor FakeApple: ApplePushing {
 
 /// A relay with a stand-in for Apple and a clock stopped at ``now``.
 struct RelayFixture {
+  /// The header that stands for the one a trusted proxy sets.
+  static let proxyField = HTTPField.Name("Fly-Client-IP")!
+
   static let now = Date(timeIntervalSince1970: 1_800_000_000)
   static let phone = RelayRegistration(
     pushToken: "0a1b2c",
@@ -54,11 +57,36 @@ struct RelayFixture {
   let registrationsPerHour: Int
   let ringsPerHour: Int
   let ringsPerNetworkPerHour: Int
+  let trustsProxy: Bool
 
-  init(registrationsPerHour: Int = 60, ringsPerHour: Int = 30, ringsPerNetworkPerHour: Int = 120) {
+  var server: RelayServer {
+    let hour: TimeInterval = 3_600
+    return RelayServer(
+      sealer: sealer,
+      apple: apple,
+      clientAddressField: trustsProxy ? Self.proxyField : nil,
+      limits: RelayLimits(
+        registrations: RateLimiter(limit: registrationsPerHour, window: hour),
+        rings: PushLimits(
+          perToken: RateLimiter(limit: ringsPerHour, window: hour),
+          perNetwork: RateLimiter(limit: ringsPerNetworkPerHour, window: hour)
+        ),
+        notices: .hourly(120)
+      ),
+      now: { Self.now }
+    )
+  }
+
+  init(
+    registrationsPerHour: Int = 60,
+    ringsPerHour: Int = 30,
+    ringsPerNetworkPerHour: Int = 120,
+    trustsProxy: Bool = true
+  ) {
     self.registrationsPerHour = registrationsPerHour
     self.ringsPerHour = ringsPerHour
     self.ringsPerNetworkPerHour = ringsPerNetworkPerHour
+    self.trustsProxy = trustsProxy
   }
 
   /// A grant sealed some time before ``now``.
@@ -77,33 +105,19 @@ struct RelayFixture {
   func exchange<Answer: Sendable>(
     _ requests: @escaping @Sendable (any TestClientProtocol) async throws -> Answer
   ) async throws -> Answer {
-    let hour: TimeInterval = 3_600
-    let server = RelayServer(
-      sealer: sealer,
-      apple: apple,
-      limits: RelayLimits(
-        registrations: RateLimiter(limit: registrationsPerHour, window: hour),
-        rings: PushLimits(
-          perToken: RateLimiter(limit: ringsPerHour, window: hour),
-          perNetwork: RateLimiter(limit: ringsPerNetworkPerHour, window: hour)
-        ),
-        notices: .hourly(120)
-      ),
-      now: { Self.now }
-    )
-    return try await Application(router: server.router()).test(.router, requests)
+    try await Application(router: server.router()).test(.router, requests)
   }
 }
 
 extension TestClientProtocol {
-  /// - Parameter address: Where Fly's proxy says the request came from, when it says.
+  /// - Parameter address: Where the header a proxy sets says the request came from, if it is there.
   func post(
     _ path: String,
     _ body: some Encodable,
     from address: String? = nil
   ) async throws -> TestResponse {
     var headers: HTTPFields = [.contentType: "application/json"]
-    if let address, let field = HTTPField.Name("Fly-Client-IP") { headers[field] = address }
+    if let address { headers[RelayFixture.proxyField] = address }
     return try await execute(
       uri: "/\(path)",
       method: .post,

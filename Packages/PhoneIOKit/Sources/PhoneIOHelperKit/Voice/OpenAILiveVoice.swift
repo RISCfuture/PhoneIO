@@ -87,6 +87,11 @@ extension OpenAILiveVoice: VoiceRehearsing {
   }
 }
 
+/// The part of a sideband message that says what kind it is.
+private struct EventHeader: Decodable {
+  let type: String
+}
+
 /// A GPT-Live session followed, and steered, through a socket: the sideband of a phone's session,
 /// or the one connection of a rehearsal.
 private actor OpenAILiveSession: RehearsedVoiceSession {
@@ -211,7 +216,7 @@ private actor OpenAILiveSession: RehearsedVoiceSession {
   /// - Returns: Whether the session has closed.
   private func receive(_ text: String) async -> Bool {
     guard let event = try? JSONDecoder().decode(LiveEvent.self, from: Data(text.utf8)) else {
-      Self.log.error("Unreadable: \(text.prefix(Self.traceLength), privacy: .public)")
+      reportUnreadable(text)
       return false
     }
     note(event, from: text)
@@ -220,6 +225,19 @@ private actor OpenAILiveSession: RehearsedVoiceSession {
     continuation.yield(voiceEvent)
     if case .closed = voiceEvent { return true }
     return false
+  }
+
+  /// Logs a message that can't be decoded. It may hold what was said, so only its type and size
+  /// are public.
+  private func reportUnreadable(_ text: String) {
+    let header = try? JSONDecoder().decode(EventHeader.self, from: Data(text.utf8))
+    Self.log.error(
+      """
+      Unreadable \(header?.type ?? "untyped", privacy: .public) message of \
+      \(text.utf8.count, privacy: .public) bytes: \
+      \(text.prefix(Self.traceLength), privacy: .private)
+      """
+    )
   }
 
   /// Notes delegated work starting, asking for a tool, or finishing.

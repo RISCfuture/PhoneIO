@@ -13,10 +13,17 @@ public struct InstructionDraft: Codable, Sendable, Equatable, Identifiable {
   /// Whether sending takes a tap on the unlocked phone, confirmed with Face ID or a passcode.
   public let needsTap: Bool
 
-  public init(id: UUID = UUID(), text: String) {
+  /// Creates a draft and judges its risk.
+  ///
+  /// - Parameters:
+  ///   - id: The draft's identifier.
+  ///   - text: The instruction exactly as it will be sent.
+  ///   - question: What the agent asked, if the draft rests on it. It counts toward
+  ///     the risk and is not kept.
+  public init(id: UUID = UUID(), text: String, answering question: String? = nil) {
     self.id = id
     self.text = text
-    risk = InstructionRisk(of: text)
+    risk = InstructionRisk(of: text, answering: question)
     needsTap = risk != nil
   }
 }

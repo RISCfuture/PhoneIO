@@ -183,6 +183,11 @@ extension SessionRegistry {
     settle(id, with: outcome)
   }
 
+  /// Keeps the outbox free of instructions too old to deliver, until the task is cancelled.
+  func keepOutboxPurged() async {
+    await outbox.keepPurged()
+  }
+
   /// Queues what a helper that quit left undelivered, once, for the sessions it was meant for.
   private func takeUpOutbox() async {
     guard !hasTakenUpOutbox else { return }
@@ -331,7 +336,10 @@ extension SessionRegistry {
   private func deliverThroughMod(_ text: String, toSession key: SessionKey) async -> Delivery {
     let command = ModCommand.submit(text)
     if let id = command.id {
-      await outbox.add(.init(id: id, session: key, text: text, queuedAt: .now))
+      let question = sessions[key]?.awaitedTurn?.question(answeredBy: text)
+      await outbox.add(
+        .init(id: id, session: key, text: text, answering: question, queuedAt: .now)
+      )
     }
     let refusal = await refusal(of: command, bySession: key)
     if let id = command.id { await outbox.remove(id) }

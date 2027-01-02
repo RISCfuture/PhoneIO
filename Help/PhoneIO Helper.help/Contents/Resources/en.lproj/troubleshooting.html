@@ -68,18 +68,28 @@ so PhoneIO can’t call about that question.</p>
 
 <ol>
   <li>Turn off <strong>Launch at login</strong> under <strong>PhoneIO Helper</strong> &#9656; <strong>Settings…</strong> &#9656; <strong>General</strong>.</li>
-  <li><a href="pairing.html">Unpair</a> on both the Mac and the iPhone.</li>
+  <li><a href="pairing.html">Unpair</a> on both the iPhone and the Mac. Do it before you delete the
+    iPhone app, which may not remove the pairing from the iPhone’s Keychain.</li>
   <li>Choose <strong>PhoneIO Helper</strong> &#9656; <strong>Set Up PhoneIO…</strong>, choose <strong>Uninstall…</strong> from the
     <strong>Manage</strong> menu on the first step, read the changes and click
-    <strong>Uninstall</strong>. (Or run <code>phoneio uninstall</code>.) Your other hooks and settings
-    stay.</li>
+    <strong>Uninstall</strong>. (Or run <code>phoneio uninstall</code>.) This also deletes unsent
+    drafts and instructions. Your other hooks and settings stay.</li>
   <li>Quit PhoneIO Helper and move it to the Trash. Delete the iPhone app.</li>
   <li>Delete the <code>~/.phoneio</code> folder, and the <code>phoneio</code> link if you installed
     one.</li>
   <li>To delete your keys from this Mac, open Keychain Access and delete the
     <code>codes.tim.PhoneIO.Helper</code> items. Revoke the keys on OpenAI’s and Apple’s websites if
     you no longer want them.</li>
+  <li>In <code>~/Library</code>, delete <code>Preferences/codes.tim.PhoneIO.Helper.plist</code> and the
+    <code>codes.tim.PhoneIO.Helper</code> items in <code>Caches</code> and <code>HTTPStorages</code>.</li>
+  <li>macOS keeps crash logs, named <code>PhoneIO Helper-….ips</code>, in
+    <code>~/Library/Logs/DiagnosticReports</code>. If you turned crash reports on, Sentry’s copies are in
+    <code>~/Library/Caches</code>, in <code>SentryCrash/PhoneIO Helper</code> and in
+    <code>io.sentry</code>, which other apps use too.</li>
 </ol>
+
+<p>Unpairing, uninstalling and quitting each stop Tailscale publishing the link to your iPhone. After a
+crash or a force quit, run <code>tailscale serve --https=8443 off</code> to stop it yourself.</p>
 
 <h2>Get help</h2>
 
