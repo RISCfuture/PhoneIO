@@ -144,8 +144,9 @@ public struct Tailscale: DirectPathPublishing {
   }
 }
 
+// periphery:ignore - thrown by the kit’s public functions, whose callers may name it
 /// Why Tailscale could not carry the phone link.
-enum TailscaleError: LocalizedError, Equatable {
+public enum TailscaleError: LocalizedError, Equatable {
   case notInstalled
   case notConnected
 
@@ -154,11 +155,11 @@ enum TailscaleError: LocalizedError, Equatable {
 
   case failed(String)
 
-  var errorDescription: String? {
+  public var errorDescription: String? {
     String(localized: "Couldn’t publish the phone link through Tailscale.", bundle: .module)
   }
 
-  var failureReason: String? {
+  public var failureReason: String? {
     switch self {
       case .notInstalled: String(localized: "The tailscale command wasn’t found.", bundle: .module)
       case .notConnected:
