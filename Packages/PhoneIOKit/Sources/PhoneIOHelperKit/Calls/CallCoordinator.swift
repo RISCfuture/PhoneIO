@@ -11,7 +11,7 @@ public actor CallCoordinator {
   private let consultant: any SessionConsulting
   private let push: any PushSending
   private let voice: any VoiceService
-  private let rehearsals: (any VoiceRehearsing)?
+  private let carriedVoice: (any VoiceCarrying)?
   private let ledger: SpendingLedger?
   private let drafts: DraftLedger
   private let speech: any SpeechSynthesizing
@@ -23,7 +23,7 @@ public actor CallCoordinator {
   private var call: Call? {
     didSet { phase.send(currentPhase) }
   }
-  private var isPhoneUnlocked = false
+  private var unlockedHandsets: Set<Handset> = []
 
   /// The turn of each session the latest call dealt with.
   private var settledTurns: [SessionKey: String] = [:]
@@ -50,7 +50,7 @@ public actor CallCoordinator {
     settings: SettingsStore,
     registry: SessionRegistry,
     push: any PushSending,
-    voice: any VoiceService & VoiceRehearsing,
+    voice: any VoiceService & VoiceCarrying,
     ledger: SpendingLedger,
     drafts: DraftLedger = .init(),
     timings: Timings = .init(),
@@ -63,7 +63,7 @@ public actor CallCoordinator {
       consultant: ForkedSessionConsultant(),
       push: push,
       voice: voice,
-      rehearsals: voice,
+      carriedVoice: voice,
       ledger: ledger,
       drafts: drafts,
       timings: timings,
@@ -78,14 +78,14 @@ public actor CallCoordinator {
     consultant: any SessionConsulting,
     push: any PushSending,
     voice: any VoiceService,
-    rehearsals: (any VoiceRehearsing)? = nil,
+    carriedVoice: (any VoiceCarrying)? = nil,
     ledger: SpendingLedger? = nil,
     drafts: DraftLedger = .init(),
     speech: any SpeechSynthesizing = SaySpeech(),
     timings: Timings = .init(),
     macName: String = MacName.current
   ) {
-    self.rehearsals = rehearsals
+    self.carriedVoice = carriedVoice
     self.ledger = ledger
     self.drafts = drafts
     self.speech = speech
@@ -102,19 +102,20 @@ public actor CallCoordinator {
   /// Handles the phone's messages until the task is cancelled.
   public func run() async {
     async let departures: Void = endCallsThePhoneLeaves()
-    for await message in link.messages {
-      await handle(message)
+    for await (message, handset) in link.arrivals {
+      await handle(message, from: handset)
     }
     await departures
   }
 
-  /// Ends an answered call whose phone drops off the link and stays off, so that no voice
+  /// Ends an answered call whose handset drops off the link and stays off, so that no voice
   /// session is left running with nobody on it.
   private func endCallsThePhoneLeaves() async {
-    for await _ in link.departures {
-      guard let call, call.isAnswered, call.caller == nil else { continue }
+    for await handset in link.departures {
+      if await !link.isConnected(handset) { unlockedHandsets.remove(handset) }
+      guard let call, call.isAnswered, call.caller == nil, call.handset == handset else { continue }
       try? await Task.sleep(for: timings.reconnection)
-      guard self.call?.id == call.id, await !link.isConnected else { continue }
+      guard self.call?.id == call.id, await !link.isConnected(handset) else { continue }
       finish(call.id, as: .cancelled(.phoneUnreachable))
     }
   }
@@ -149,13 +150,15 @@ public actor CallCoordinator {
     }
     let id = begin(CallID(), isAnswered: false, subject: subject)
     call?.isRequested = isRequested
+    let announcement = CallAnnouncement(call: id, caller: Self.caller)
     do {
-      try await push.ring(CallAnnouncement(call: id, caller: Self.caller), phone: phone)
+      try await push.ring(announcement, phone: phone, handset: .phone)
     } catch {
       finish(id, as: .failed(error.explanation))
       await askForLeaveToRingIfNeeded()
       throw error
     }
+    await ringWatch(for: announcement, settings: settings)
     call?.ringTimeout = Task {
       try? await Task.sleep(for: timings.ring)
       if !Task.isCancelled { await cancel(id, because: .unanswered) }
@@ -163,16 +166,44 @@ public actor CallCoordinator {
     return id
   }
 
-  func handle(_ message: PhoneMessage) async {
+  /// Rings the watch as well while the phone is locked or out of touch, as a phone call would.
+  private func ringWatch(for announcement: CallAnnouncement, settings: HelperSettings) async {
+    guard let watch = settings.watch, settings.canRing(.watch),
+      !unlockedHandsets.contains(.phone)
+    else { return }
+    guard (try? await push.ring(announcement, phone: watch, handset: .watch)) != nil else {
+      return
+    }
+    if call?.id == announcement.call { call?.ringing.insert(.watch) }
+  }
+
+  /// Takes one handset's word that it has stopped ringing, or that the person turned the call
+  /// down there, which stops the other handset too.
+  private func end(_ call: Call, as ending: CallEnding, from handset: Handset) async {
+    let others = call.ringing.subtracting([handset])
+    if !call.isAnswered, !others.isEmpty {
+      guard ending == .declined else {
+        self.call?.ringing.remove(handset)
+        return
+      }
+      for other in others { await link.send(.cancelled(call.id, .declinedElsewhere), to: other) }
+    }
+    finish(call.id, as: .ended(ending))
+  }
+
+  func handle(_ message: PhoneMessage, from handset: Handset = .phone) async {
     switch message {
-      case .registered(let phone):
-        _ = try? await settings.update { $0.register(phone) }
-        await askForLeaveToRingIfNeeded()
-        await link.send(.sessions((await sessions.summaries).fittingThePhoneLink))
+      case .registered(let registration):
+        _ = try? await settings.update { $0.register(registration, as: handset) }
+        await askForLeaveToRingIfNeeded(handset)
+        guard handset == .phone else { return }
+        await link.send(.sessions((await sessions.summaries).fittingThePhoneLink), to: .phone)
         await call?.conversation?.resync()
       case .unlocked(let isUnlocked):
-        isPhoneUnlocked = isUnlocked
-        guard let call, let conversation = call.conversation else { return }
+        if isUnlocked { unlockedHandsets.insert(handset) } else { unlockedHandsets.remove(handset) }
+        guard let call, call.handset == handset, let conversation = call.conversation else {
+          return
+        }
         await conclude(call.id, ifFinished: await conversation.setPhoneUnlocked(isUnlocked))
       case let .sendTapped(id, draft, isAuthenticated):
         guard call?.id == id, let conversation = call?.conversation else {
@@ -188,21 +219,33 @@ public actor CallCoordinator {
           await link.send(.cancelled(id, .busy))
         } else if await spending().allowsCalls {
           begin(id, isAnswered: true, subject: subject)
+          call?.handset = handset
         } else {
           await link.send(.cancelled(id, .spendingLimitReached))
         }
       case let .offered(id, sdp):
         guard call?.id == id else { return }
-        call?.offer = sdp
+        call?.audio = .webRTC(offer: sdp)
         connectIfReady()
-      case .answered(let id):
+      case .joined(let id):
         guard call?.id == id else { return }
-        call?.isAnswered = true
-        call?.ringTimeout?.cancel()
+        call?.audio = .carried
+        connectIfReady()
+      case let .spoke(id, packets):
+        guard call?.id == id else { return }
+        await call?.carrier?.hear(packets)
+      case .answered(let id):
+        guard let call, call.id == id, !call.isAnswered else { return }
+        self.call?.isAnswered = true
+        self.call?.handset = handset
+        call.ringTimeout?.cancel()
+        for other in call.ringing where other != handset {
+          await link.send(.cancelled(id, .answeredElsewhere), to: other)
+        }
         connectIfReady()
       case let .ended(id, ending):
-        guard call?.id == id else { return }
-        finish(id, as: .ended(ending))
+        guard let call, call.id == id else { return }
+        await end(call, as: ending, from: handset)
     }
   }
 
@@ -240,39 +283,69 @@ extension CallCoordinator {
     return id
   }
 
-  /// Starts the voice session once the person has answered and the phone has made its offer.
+  /// Starts the voice session once the person has answered and the handset has said how it takes
+  /// the call's audio.
   private func connectIfReady() {
-    guard let call, call.isAnswered, let offer = call.offer, call.connecting == nil else { return }
-    self.call?.connecting = Task { await connect(call.id, offer: offer) }
+    guard let call, call.isAnswered, let audio = call.audio, call.connecting == nil else { return }
+    self.call?.connecting = Task { await connect(call.id, audio: audio) }
   }
 
-  private func connect(_ id: CallID, offer: String) async {
+  private func connect(_ id: CallID, audio: CallAudioRoute) async {
     do {
       let subject = await subject(of: id)
       let sharesProject = await sharesProject(of: subject)
-      let session = try await voice.startSession(
-        offer: offer,
+      let line = try await line(
+        for: id,
+        audio: audio,
         briefing: await briefing(about: subject, sharesProject: sharesProject)
       )
+      let session = line.session
       guard call?.id == id else {
         await session.close()
         return
       }
+      let isUnlocked = unlockedHandsets.contains(call?.handset ?? .phone)
       call?.session = session
+      call?.carrier = line.carrier
       call?.conversation = await conversation(
         about: subject,
         in: id,
         over: session,
         sharesProject: sharesProject,
-        isPhoneUnlocked: isPhoneUnlocked
+        isPhoneUnlocked: isUnlocked
       )
       latestRecord?.subject = subject?.key
       if let subject { await link.send(.discussing(id, subject.key)) }
-      await link.send(.connected(id, sdp: session.sdpAnswer))
+      await link.send(line.carrier == nil ? .connected(id, sdp: session.sdpAnswer) : .carrying(id))
+      await line.carrier?.start()
       await follow(session, of: id)
     } catch {
       await link.send(.cancelled(id, .voiceUnavailable))
       finish(id, as: .failed(error.explanation))
+    }
+  }
+
+  /// Starts the voice session for a call, along with what carries its audio when the handset
+  /// leaves that to the link.
+  private func line(
+    for id: CallID,
+    audio: CallAudioRoute,
+    briefing: VoiceBriefing
+  ) async throws -> (session: any VoiceSession, carrier: AudioCarrier?) {
+    switch audio {
+      case .webRTC(let offer):
+        return (try await voice.startSession(offer: offer, briefing: briefing), nil)
+      case .carried:
+        guard let carriedVoice else { throw CallError.cannotCarryAudio }
+        let session = try await carriedVoice.startCarriedSession(briefing: briefing)
+        let handset = call?.handset ?? .phone
+        guard
+          let carrier = AudioCarrier(call: id, session: session, link: link, handset: handset)
+        else {
+          await session.close()
+          throw CallError.cannotCarryAudio
+        }
+        return (session, carrier)
     }
   }
 
@@ -359,8 +432,9 @@ extension CallCoordinator {
     if call.isAnswered { latestCallEnded = .now }
     call.ringTimeout?.cancel()
     call.speaking?.cancel()
-    Task { [conversation = call.conversation, session = call.session] in
+    Task { [conversation = call.conversation, session = call.session, carrier = call.carrier] in
       await conversation?.stop()
+      await carrier?.stop()
       await session?.close()
     }
   }
@@ -374,15 +448,33 @@ extension CallCoordinator {
     }
   }
 
+  /// How a call's audio reaches the voice session.
+  private enum CallAudioRoute {
+    /// Straight from the phone, which made this offer.
+    case webRTC(offer: String)
+
+    /// Through the helper, over the phone link.
+    case carried
+  }
+
   private struct Call {
     let id: CallID
     var isAnswered: Bool
     var subject: SessionKey?
 
+    /// The handset the person took the call on.
+    var handset = Handset.phone
+
+    /// The handsets the call was announced to, less any that have said they stopped ringing.
+    var ringing: Set<Handset> = [.phone]
+
     /// Whether the person asked for the call, rather than being rung for being away.
     var isRequested = true
-    var offer: String?
+    var audio: CallAudioRoute?
     var session: (any VoiceSession)?
+
+    /// What carries the audio of a call whose handset has no WebRTC.
+    var carrier: AudioCarrier?
     var conversation: CallConversation?
     var connecting: Task<Void, Never>?
     var ringTimeout: Task<Void, Never>?
@@ -398,13 +490,15 @@ extension CallCoordinator {
 extension CallCoordinator {
   /// Asks the connected phone for what the helper lacks to ring it: its push tokens when ringing
   /// with a push key, and otherwise a grant from the relay with more life in it.
-  func askForLeaveToRingIfNeeded() async {
+  func askForLeaveToRingIfNeeded(_ handset: Handset = .phone) async {
     let settings = await settings.settings
-    guard let phone = settings.phone else { return }
+    guard let registration = settings[handset] else { return }
     if let relay = settings.relay {
-      if phone.relayGrant?.isDueForRenewal(at: .now) ?? true { await link.send(.relay(relay)) }
-    } else if phone.pushToken == nil {
-      await link.send(.tokensNeeded)
+      if registration.relayGrant?.isDueForRenewal(at: .now) ?? true {
+        await link.send(.relay(relay), to: handset)
+      }
+    } else if registration.pushToken == nil {
+      await link.send(.tokensNeeded, to: handset)
     }
   }
 }
@@ -517,13 +611,13 @@ extension CallCoordinator {
     isPhoneLocked: Bool = false
   ) async throws -> CallID {
     guard call == nil else { throw CallError.callInProgress }
-    guard let rehearsals else { throw CallError.cannotRehearse }
+    guard let carriedVoice else { throw CallError.cannotRehearse }
     guard await spending().allowsCalls else { throw CallError.spendingLimitReached }
     let id = begin(CallID(), isAnswered: true, subject: subject)
     let caller = ScriptedCaller(lines: lines, speech: speech)
     call?.caller = caller
     call?.connecting = Task {
-      await rehearse(id, with: caller, through: rehearsals, isPhoneUnlocked: !isPhoneLocked)
+      await rehearse(id, with: caller, through: carriedVoice, isPhoneUnlocked: !isPhoneLocked)
     }
     return id
   }
@@ -531,13 +625,13 @@ extension CallCoordinator {
   private func rehearse(
     _ id: CallID,
     with caller: ScriptedCaller,
-    through rehearsals: any VoiceRehearsing,
+    through carriedVoice: any VoiceCarrying,
     isPhoneUnlocked: Bool
   ) async {
     do {
       let subject = await subject(of: id)
       let sharesProject = await sharesProject(of: subject)
-      let session = try await rehearsals.startRehearsal(
+      let session = try await carriedVoice.startCarriedSession(
         briefing: await briefing(about: subject, sharesProject: sharesProject)
       )
       guard call?.id == id else {
@@ -596,6 +690,7 @@ extension CallCoordinator: PhoneRinging {
 /// Why a call could not be placed.
 enum CallError: LocalizedError, Equatable {
   case callInProgress
+  case cannotCarryAudio
   case cannotRehearse
   case spendingLimitReached
 
@@ -607,6 +702,11 @@ enum CallError: LocalizedError, Equatable {
     switch self {
       case .callInProgress:
         String(localized: "Another call is already under way.", bundle: .module)
+      case .cannotCarryAudio:
+        String(
+          localized: "This helper’s voice service can’t carry a call for Apple Watch.",
+          bundle: .module
+        )
       case .cannotRehearse:
         String(localized: "This helper’s voice service cannot rehearse calls.", bundle: .module)
       case .spendingLimitReached:

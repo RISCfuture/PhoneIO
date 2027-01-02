@@ -8,7 +8,9 @@ import UIKit
 final class AppModel {
   private static let refreshPoll: Duration = .milliseconds(100)
 
-  private(set) var pairing: PairingInvitation?
+  private(set) var pairing: PairingInvitation? {
+    didSet { watch.share(pairing) }
+  }
 
   /// The agent sessions the Mac last reported, which may be out of date: see ``sessionsLastSeen``.
   private(set) var sessions: [SessionSummary] = []
@@ -47,6 +49,7 @@ final class AppModel {
 
   @ObservationIgnored private let services: AppServices
   @ObservationIgnored private let alerts = AlertRegistration()
+  @ObservationIgnored private let watch = WatchHandoff()
   // periphery:ignore - holds the observers' tokens for as long as the model lives
   @ObservationIgnored private var lockStateObservers: [any NSObjectProtocol] = []
   @ObservationIgnored private var reportCount = 0
@@ -79,6 +82,7 @@ final class AppModel {
     alerts.onCallBack = { [weak self] in self?.callAgent(about: $0) }
     alerts.start()
     followLockState()
+    watch.share(pairing)
     connect()
     apply(LaunchOptions())
   }

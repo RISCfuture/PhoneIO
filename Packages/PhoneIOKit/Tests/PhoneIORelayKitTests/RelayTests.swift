@@ -109,6 +109,26 @@ struct `Relay requests` {
   }
 
   @Test
+  func `rings a watch as the watch its grant was sealed for`() async throws {
+    let fixture = RelayFixture()
+    let watch = RelayRegistration(
+      pushToken: "77aa",
+      alertToken: nil,
+      environment: .production,
+      device: .watch
+    )
+
+    try await fixture.exchange { relay in
+      let grant = try await relay.post(Relay.registrationsPath, watch).decoded(as: RelayGrant.self)
+      _ = try await relay.post(Relay.ringsPath, fixture.ring(with: grant.sealed))
+    }
+
+    #expect(
+      await fixture.apple.rings == [.init(token: "77aa", environment: .production, device: .watch)]
+    )
+  }
+
+  @Test
   func `turns away a ring whose grant it did not seal, or that has expired`() async throws {
     let fixture = RelayFixture()
     let expired = try fixture.grant(sealedAgo: RelayGrant.lifetime)

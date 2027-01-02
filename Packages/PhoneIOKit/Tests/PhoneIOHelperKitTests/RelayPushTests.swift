@@ -33,7 +33,7 @@ struct `Ringing through a relay` {
   func `posts the phone’s grant`() async throws {
     let relay = try await ScriptedRelay(answering: 200)
 
-    try await relay.sender.ring(Self.announcement, phone: CallFixture.phone)
+    try await relay.sender.ring(Self.announcement, phone: CallFixture.phone, handset: .phone)
 
     let request = try #require(await relay.requests.first)
     #expect(request.url == Relay.standard.appending(path: Relay.ringsPath))
@@ -48,7 +48,7 @@ struct `Ringing through a relay` {
     let relay = try await ScriptedRelay(answering: 401)
 
     await #expect(throws: PushError.notRegistered) {
-      try await relay.sender.ring(Self.announcement, phone: CallFixture.phone)
+      try await relay.sender.ring(Self.announcement, phone: CallFixture.phone, handset: .phone)
     }
 
     let phone = await relay.settings.settings.phone
@@ -60,7 +60,7 @@ struct `Ringing through a relay` {
     let relay = try await ScriptedRelay(answering: 410)
 
     await #expect(throws: PushError.phoneGone) {
-      try await relay.sender.ring(Self.announcement, phone: CallFixture.phone)
+      try await relay.sender.ring(Self.announcement, phone: CallFixture.phone, handset: .phone)
     }
 
     #expect(await relay.settings.settings.phone?.takesCalls == false)

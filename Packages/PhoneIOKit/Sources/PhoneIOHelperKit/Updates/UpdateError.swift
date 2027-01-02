@@ -1,8 +1,8 @@
-public import Foundation
+import Foundation
 import Security
 
 /// Why an update was not installed.
-public enum UpdateError: LocalizedError, Equatable {
+enum UpdateError: LocalizedError, Equatable {
   /// The disk image could not be opened, for the reason given.
   case unreadableImage(String)
 
@@ -19,7 +19,7 @@ public enum UpdateError: LocalizedError, Equatable {
   /// The downloaded app is an earlier build than the installed one.
   case outdated
 
-  public var errorDescription: String? {
+  var errorDescription: String? {
     switch self {
       case .unverified, .unidentifiedApp:
         String(localized: "The update couldn’t be verified.", bundle: .module)
@@ -28,7 +28,7 @@ public enum UpdateError: LocalizedError, Equatable {
     }
   }
 
-  public var failureReason: String? {
+  var failureReason: String? {
     switch self {
       case .unreadableImage(let detail):
         String(localized: "The download couldn’t be opened: \(detail)", bundle: .module)
@@ -58,7 +58,7 @@ public enum UpdateError: LocalizedError, Equatable {
     }
   }
 
-  public var recoverySuggestion: String? {
+  var recoverySuggestion: String? {
     String(localized: "The installed version hasn’t been changed.", bundle: .module)
   }
 

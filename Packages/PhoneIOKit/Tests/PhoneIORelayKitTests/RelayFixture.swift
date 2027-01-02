@@ -19,10 +19,11 @@ actor FakeApple: ApplePushing {
   func ring(
     _: CallAnnouncement,
     token: String,
-    environment: PushEnvironment
+    environment: PushEnvironment,
+    device: PushDevice
   ) throws(ApplePushError) {
     if let refusal { throw refusal }
-    rings.append(Push(token: token, environment: environment))
+    rings.append(Push(token: token, environment: environment, device: device))
   }
 
   func notify(
@@ -31,12 +32,13 @@ actor FakeApple: ApplePushing {
     environment: PushEnvironment
   ) throws(ApplePushError) {
     if let refusal { throw refusal }
-    notices.append(Push(token: token, environment: environment))
+    notices.append(Push(token: token, environment: environment, device: .phone))
   }
 
   struct Push: Equatable {
     let token: String
     let environment: PushEnvironment
+    var device = PushDevice.phone
   }
 }
 

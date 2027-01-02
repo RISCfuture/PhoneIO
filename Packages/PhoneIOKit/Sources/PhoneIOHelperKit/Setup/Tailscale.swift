@@ -35,7 +35,7 @@ public struct Tailscale: DirectPathPublishing {
   /// where the phone reaches it.
   ///
   /// - Returns: The WebSocket address of `path` on this Mac's tailnet name.
-  /// - Throws: ``TailscaleError``, as when Tailscale is missing or not connected, or when the
+  /// - Throws: `TailscaleError`, as when Tailscale is missing or not connected, or when the
   ///   HTTPS port already serves something else, which is left as it is.
   public func publish(loopbackPort: Int, path: String) async throws -> URL {
     let name = try await machineName()
@@ -60,7 +60,7 @@ public struct Tailscale: DirectPathPublishing {
   /// Does nothing without a `tailscale` command, or when the HTTPS port serves something else,
   /// which is left as it is.
   ///
-  /// - Throws: ``TailscaleError/failed(_:)`` when `tailscale` cannot say what it serves or cannot
+  /// - Throws: `TailscaleError/failed(_:)` when `tailscale` cannot say what it serves or cannot
   ///   stop.
   public func unpublish(loopbackPort: Int) async throws {
     guard executable != nil else { return }
@@ -145,7 +145,7 @@ public struct Tailscale: DirectPathPublishing {
 }
 
 /// Why Tailscale could not carry the phone link.
-public enum TailscaleError: LocalizedError, Equatable {
+enum TailscaleError: LocalizedError, Equatable {
   case notInstalled
   case notConnected
 
@@ -154,11 +154,11 @@ public enum TailscaleError: LocalizedError, Equatable {
 
   case failed(String)
 
-  public var errorDescription: String? {
+  var errorDescription: String? {
     String(localized: "Couldn’t publish the phone link through Tailscale.", bundle: .module)
   }
 
-  public var failureReason: String? {
+  var failureReason: String? {
     switch self {
       case .notInstalled: String(localized: "The tailscale command wasn’t found.", bundle: .module)
       case .notConnected:

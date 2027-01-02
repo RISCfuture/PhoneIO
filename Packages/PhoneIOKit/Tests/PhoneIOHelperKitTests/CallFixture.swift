@@ -52,6 +52,7 @@ struct CallFixture {
       consultant: ScriptedConsultant(),
       push: push,
       voice: voice,
+      carriedVoice: voice,
       ledger: ledger,
       timings: timings,
       macName: "Test Mac"
@@ -146,14 +147,16 @@ actor ScriptedSessions: SessionAnswering {
 
 actor RecordingPushSender: PushSending {
   private(set) var announcements: [CallAnnouncement] = []
+  private(set) var rung: [Handset] = []
 
-  func ring(_ announcement: CallAnnouncement, phone _: PhoneRegistration) throws {
-    announcements.append(announcement)
+  func ring(_ announcement: CallAnnouncement, phone _: PhoneRegistration, handset: Handset) throws {
+    if handset == .phone { announcements.append(announcement) }
+    rung.append(handset)
   }
 }
 
 /// Answers every offer with a session the test drives.
-actor ScriptedVoiceService: VoiceService {
+actor ScriptedVoiceService: VoiceService, VoiceCarrying {
   private(set) var offers: [String] = []
   private(set) var briefings: [VoiceBriefing] = []
   private(set) var sessions: [ScriptedVoiceSession] = []
@@ -165,11 +168,22 @@ actor ScriptedVoiceService: VoiceService {
     sessions.append(session)
     return session
   }
+
+  func startCarriedSession(briefing: VoiceBriefing) throws -> any CarriedVoiceSession {
+    let session = ScriptedVoiceSession(answer: "")
+    briefings.append(briefing)
+    sessions.append(session)
+    return session
+  }
 }
 
-actor ScriptedVoiceSession: VoiceSession {
+actor ScriptedVoiceSession: CarriedVoiceSession {
   nonisolated let sdpAnswer: String
   nonisolated let events: AsyncStream<VoiceEvent>
+  nonisolated let speech: AsyncStream<Data>
+
+  /// The caller's audio the session was sent, as it is sent.
+  nonisolated let heard: AsyncStream<Data>
 
   /// The results returned for tool calls, by call.
   private(set) var results: [String: String] = [:]
@@ -185,12 +199,25 @@ actor ScriptedVoiceSession: VoiceSession {
 
   nonisolated private let told: AsyncStream<String>.Continuation
   nonisolated private let script: AsyncStream<VoiceEvent>.Continuation
+  nonisolated private let speaking: AsyncStream<Data>.Continuation
+  nonisolated private let hearing: AsyncStream<Data>.Continuation
   private var awaited: [String: CheckedContinuation<String, Never>] = [:]
 
   init(answer: String) {
     sdpAnswer = answer
     (events, script) = AsyncStream.makeStream()
     (instructed, told) = AsyncStream.makeStream()
+    (speech, speaking) = AsyncStream.makeStream()
+    (heard, hearing) = AsyncStream.makeStream()
+  }
+
+  nonisolated func hear(_ audio: Data) {
+    hearing.yield(audio)
+  }
+
+  /// Has the voice say a stretch of mono 16-bit PCM at 24 kHz.
+  nonisolated func speak(_ samples: Data) {
+    speaking.yield(samples)
   }
 
   func resolve(_ request: ToolRequest, with output: String) {

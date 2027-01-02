@@ -18,7 +18,8 @@ public protocol ApplePushing: Sendable {
   func ring(
     _ announcement: CallAnnouncement,
     token: String,
-    environment: PushEnvironment
+    environment: PushEnvironment,
+    device: PushDevice
   ) async throws(ApplePushError)
 
   func notify(
@@ -90,9 +91,10 @@ public actor ApplePushService: ApplePushing {
   public func ring(
     _ announcement: CallAnnouncement,
     token: String,
-    environment: PushEnvironment
+    environment: PushEnvironment,
+    device: PushDevice
   ) async throws(ApplePushError) {
-    let appIdentifier = appIdentifier
+    let appIdentifier = device.appIdentifier(besidePhoneApp: appIdentifier)
     try await sending(to: environment) { client in
       try await client.sendVoIPNotification(
         .init(priority: .immediately, appID: appIdentifier, payload: announcement),

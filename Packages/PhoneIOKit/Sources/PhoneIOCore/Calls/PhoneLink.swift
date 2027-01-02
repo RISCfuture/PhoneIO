@@ -5,6 +5,22 @@ public import Foundation
 /// Identifies one call, from the push that announces it to its end.
 public typealias CallID = UUID
 
+/// Which of the person's devices is at the other end of the phone link.
+public enum Handset: String, Codable, Sendable, CaseIterable {
+  case phone
+
+  /// The watch paired with the phone, which shares the phone's pairing.
+  case watch
+
+  /// The kind of device a push for the handset goes to.
+  public var pushDevice: PushDevice {
+    switch self {
+      case .phone: .phone
+      case .watch: .watch
+    }
+  }
+}
+
 /// How a call ended, as the phone saw it.
 public enum CallEnding: String, Sendable {
   /// The person turned the incoming call down.
@@ -53,6 +69,12 @@ public enum CallCancellation: String, Sendable {
 
   /// Today's calls have reached the spending limit set on the Mac.
   case spendingLimitReached
+
+  /// The person answered on their other handset.
+  case answeredElsewhere
+
+  /// The person turned the call down on their other handset.
+  case declinedElsewhere
 }
 
 extension CallCancellation: Codable {}
@@ -166,6 +188,12 @@ public enum PhoneMessage: Codable, Sendable, Equatable {
   /// The phone's WebRTC offer for the call's audio.
   case offered(CallID, sdp: String)
 
+  /// The handset has no WebRTC, and carries the call's audio over this link instead.
+  case joined(CallID)
+
+  /// What the handset's microphone heard next, in the packets ``CallAudioEncoder`` makes.
+  case spoke(CallID, [Data])
+
   /// The person answered a ringing call.
   case answered(CallID)
 
@@ -191,6 +219,13 @@ public enum CallLull: String, Codable, Sendable {
 public enum HelperMessage: Codable, Sendable, Equatable {
   /// The voice session's WebRTC answer to the phone's offer.
   case connected(CallID, sdp: String)
+
+  /// The voice session is ready for a handset that ``PhoneMessage/joined(_:)`` the call, and its
+  /// audio travels over this link.
+  case carrying(CallID)
+
+  /// What the voice said next, in the packets ``CallAudioEncoder`` makes.
+  case voiced(CallID, [Data])
 
   /// The session the call is about now; sent as the call connects and each time it moves on to
   /// another session.

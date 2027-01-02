@@ -51,7 +51,7 @@ final class ScriptedMac {
       case .callRequested(_, let subject): self.subject = subject ?? sessions.waiting.first?.key
       case .offered(let call, _): takeCall(call, over: helper)
       case let .sendTapped(call, draft, _): receiveTap(on: draft, in: call, over: helper)
-      case .answered, .ended, .unlocked: break
+      case .answered, .ended, .unlocked, .joined, .spoke: break
     }
   }
 

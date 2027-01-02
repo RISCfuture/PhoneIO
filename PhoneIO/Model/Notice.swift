@@ -45,8 +45,8 @@ enum Notice: Hashable, Identifiable {
       case .notificationsDenied:
         String(
           localized: """
-            Calls still ring, but PhoneIO can’t tell you about one that went unanswered or one it held back. \
-            Allow notifications in Settings.
+            Calls still ring, but PhoneIO can’t tell you about one that went unanswered or one it \
+            held back. Allow notifications in Settings.
             """
         )
     }

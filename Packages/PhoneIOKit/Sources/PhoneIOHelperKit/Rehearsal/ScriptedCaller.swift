@@ -40,7 +40,7 @@ actor ScriptedCaller {
   /// Speaks the lines in turn, then hears the agent out.
   ///
   /// Silence is sent between lines, as a phone's microphone would send it.
-  func converse(over session: any RehearsedVoiceSession) async {
+  func converse(over session: any CarriedVoiceSession) async {
     let recordings = await recordings()
     for recording in recordings {
       await keepQuiet(over: session)
@@ -58,7 +58,7 @@ actor ScriptedCaller {
   }
 
   /// Sends silence until the agent has spoken and then stayed quiet, or has said nothing for too long.
-  private func keepQuiet(over session: any RehearsedVoiceSession) async {
+  private func keepQuiet(over session: any CarriedVoiceSession) async {
     let silence = Data(count: pacing.bytesPerChunk)
     let start = clock.now
     while !Task.isCancelled, !hasAgentYielded, clock.now - start < pacing.longestWait {
@@ -67,7 +67,7 @@ actor ScriptedCaller {
     }
   }
 
-  private func say(_ recording: Data, over session: any RehearsedVoiceSession) async {
+  private func say(_ recording: Data, over session: any CarriedVoiceSession) async {
     var rest = recording[...]
     while !Task.isCancelled, !rest.isEmpty {
       await session.hear(Data(rest.prefix(pacing.bytesPerChunk)))

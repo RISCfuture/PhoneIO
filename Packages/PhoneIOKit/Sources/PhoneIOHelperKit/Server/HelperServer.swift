@@ -140,7 +140,7 @@ extension HelperServer {
   private func addCallRoutes(to router: Router<BasicRequestContext>) {
     router.delete("pairing") { _, _ -> HTTPResponse.Status in
       try Pairing(secrets: services.secrets).revoke()
-      try await services.settings.update { $0.phone = nil }
+      try await services.settings.update { $0.forgetHandsets() }
       await services.link.dropPhone()
       // The answer does not wait for Tailscale, and a failure to withdraw is logged.
       Task { try? await services.directPath.withdraw() }
@@ -253,8 +253,8 @@ extension HelperServer {
     }
     return String(
       localized: """
-        PhoneIO will ring your phone when a session in a shared project is ready for you. Run /call-me \
-        off, or “phoneio back”, when you return.
+        PhoneIO will ring your phone when a session in a shared project is ready for you. Run \
+        /call-me off, or “phoneio back”, when you return.
         """,
       bundle: .module
     )

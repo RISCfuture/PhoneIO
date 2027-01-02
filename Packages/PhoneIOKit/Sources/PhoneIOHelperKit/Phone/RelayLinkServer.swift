@@ -1,9 +1,9 @@
 import Foundation
 import PhoneIOCore
 
-/// Carries the phone link through a relay, for a phone that can't reach this Mac directly.
+/// Carries the phone link through a relay, for a handset that can't reach this Mac directly.
 ///
-/// The helper waits at the relay under a name worked out from the pairing token. What it and the
+/// The helper waits at the relay under a name worked out from the pairing token and the handset. What it and the
 /// phone say to each other there is encrypted with keys the relay never holds.
 struct RelayLinkServer: Sendable {
   private static let retryDelay: Duration = .seconds(5)
@@ -16,6 +16,7 @@ struct RelayLinkServer: Sendable {
   let link: PhoneLink
   let secrets: any SecretStore
   let settings: SettingsStore
+  var handset = Handset.phone
 
   /// Waits at the relay whenever a phone is paired, until the task is cancelled, moving when the
   /// pairing or the relay changes. A relay that keeps turning the helper away is tried less and
@@ -46,14 +47,19 @@ struct RelayLinkServer: Sendable {
   /// Waits at the relay for the phone until the connection drops, or the pairing or the relay
   /// changes.
   private func wait(at relay: URL, holding token: String) async {
-    let secret = LinkSecret(token: token)
+    let secret = LinkSecret(token: token, handset: handset)
     let connection = URLSession.shared.webSocketTask(
       with: Relay.linkAddress(at: relay, channel: secret.channel, role: .helper)
     )
     connection.resume()
     let pulse = Task { await keepAlive(connection, at: relay, holding: token) }
     let watch = Task { await leaveOnChange(connection, at: relay, holding: token) }
-    var reception = Reception(secret: secret, connection: connection, link: link)
+    var reception = Reception(
+      secret: secret,
+      connection: connection,
+      link: link,
+      handset: handset
+    )
     while let message = try? await connection.receive(),
       await reception.takes(message, whilePaired: { (try? secrets.read(.pairingToken)) == token })
     {}
@@ -94,16 +100,23 @@ private struct Reception {
   let secret: LinkSecret
   let connection: URLSessionWebSocketTask
   let link: PhoneLink
+  let handset: Handset
 
   /// The helper's part in a conversation the phone has yet to open.
   private var handshake: LinkHandshake?
 
   private var visit: PhoneVisit?
 
-  init(secret: LinkSecret, connection: URLSessionWebSocketTask, link: PhoneLink) {
+  init(
+    secret: LinkSecret,
+    connection: URLSessionWebSocketTask,
+    link: PhoneLink,
+    handset: Handset
+  ) {
     self.secret = secret
     self.connection = connection
     self.link = link
+    self.handset = handset
   }
 
   /// - Parameter isPaired: Whether the pairing the helper waits under still stands.
@@ -134,7 +147,13 @@ private struct Reception {
     if let visit { return await visit.take(sealed) }
     guard let offered = handshake else { return true }
     handshake = nil
-    visit = try? await PhoneVisit(answering: sealed, with: offered, over: connection, on: link)
+    visit = try? await PhoneVisit(
+      answering: sealed,
+      with: offered,
+      over: connection,
+      on: link,
+      as: handset
+    )
     return true
   }
 }
@@ -148,6 +167,7 @@ private actor PhoneVisit {
   private let conversation: SecureLinkConversation
   private let connection: URLSessionWebSocketTask
   private let link: PhoneLink
+  private let handset: Handset
   private var seat: (id: Int, writer: Task<Void, Never>)?
 
   /// Answers the phone's hello.
@@ -155,13 +175,15 @@ private actor PhoneVisit {
     answering hello: Data,
     with handshake: LinkHandshake,
     over connection: URLSessionWebSocketTask,
-    on link: PhoneLink
+    on link: PhoneLink,
+    as handset: Handset
   ) async throws {
     let channel = try handshake.channel(answering: hello)
     try await connection.send(.data(handshake.hello))
     conversation = SecureLinkConversation(channel: channel, over: connection)
     self.connection = connection
     self.link = link
+    self.handset = handset
     try await conversation.send(.pong)
   }
 
@@ -172,7 +194,7 @@ private actor PhoneVisit {
     guard let frame = try? await conversation.open(sealed) else { return false }
     if seat == nil { await sit() }
     switch frame {
-      case .message(let text): await link.receive(text)
+      case .message(let text): await link.receive(text, from: handset)
       case .ping: try? await conversation.send(.pong)
       case .pong: break
     }
@@ -189,7 +211,7 @@ private actor PhoneVisit {
   /// Takes the phone's place on the link. When another connection takes that place in turn, the
   /// relay is left, which tells this phone that the helper has moved on.
   private func sit() async {
-    let (id, outgoing) = await link.connect()
+    let (id, outgoing) = await link.connect(as: handset)
     let (conversation, connection) = (conversation, connection)
     let writer = Task {
       for await message in outgoing {

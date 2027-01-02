@@ -25,7 +25,7 @@ public struct UpdateSignature: Sendable {
   /// - Parameters:
   ///   - identifier: The signing identifier the app must carry.
   ///   - team: The identifier of the team whose Developer ID certificate must have signed it.
-  /// - Throws: ``UpdateError/unidentifiedApp`` when either holds characters that no identifier has
+  /// - Throws: `UpdateError/unidentifiedApp` when either holds characters that no identifier has
   ///   and that could change what the requirement means.
   init(identifier: String, team: String) throws {
     guard identifier.wholeMatch(of: /[A-Za-z0-9.-]+/) != nil,
@@ -45,7 +45,7 @@ public struct UpdateSignature: Sendable {
 
   /// The signature an update to the running app must carry.
   ///
-  /// - Throws: ``UpdateError/unidentifiedApp`` when the running app is unsigned or signed ad hoc,
+  /// - Throws: `UpdateError/unidentifiedApp` when the running app is unsigned or signed ad hoc,
   ///   and so names no team to hold an update to.
   public static func matchingRunningApp() throws -> Self {
     guard let signer = runningAppSigner() else { throw UpdateError.unidentifiedApp }
@@ -74,7 +74,7 @@ public struct UpdateSignature: Sendable {
 
   /// Checks that the app’s signature is the one required and that it covers the app as it stands.
   ///
-  /// - Throws: ``UpdateError/unverified(_:)`` when it is not, or does not.
+  /// - Throws: `UpdateError/unverified(_:)` when it is not, or does not.
   func check(_ app: URL) throws {
     var code: SecStaticCode?
     try Self.verify(unsafe SecStaticCodeCreateWithPath(app as CFURL, [], &code))

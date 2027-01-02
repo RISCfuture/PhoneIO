@@ -6,7 +6,11 @@ public import PhoneIOCore
 
 /// Makes the paired phone ring.
 public protocol PushSending: Sendable {
-  func ring(_ announcement: CallAnnouncement, phone: PhoneRegistration) async throws
+  func ring(
+    _ announcement: CallAnnouncement,
+    phone: PhoneRegistration,
+    handset: Handset
+  ) async throws
 }
 
 /// Why the phone could not be rung.
@@ -81,11 +85,16 @@ struct ApplePushSender: PushSending, PhoneNotifying {
     self.secrets = secrets
   }
 
-  func ring(_ announcement: CallAnnouncement, phone: PhoneRegistration) async throws {
+  func ring(
+    _ announcement: CallAnnouncement,
+    phone: PhoneRegistration,
+    handset: Handset
+  ) async throws {
     guard let token = phone.pushToken else { throw PushError.noPhone }
     try await withClient { client, appIdentifier in
+      let appID = handset.pushDevice.appIdentifier(besidePhoneApp: appIdentifier)
       try await client.sendVoIPNotification(
-        .init(priority: .immediately, appID: appIdentifier, payload: announcement),
+        .init(priority: .immediately, appID: appID, payload: announcement),
         deviceToken: token
       )
     }

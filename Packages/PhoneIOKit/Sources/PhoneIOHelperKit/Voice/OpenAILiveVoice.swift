@@ -1,10 +1,11 @@
 import Foundation
 import os
 
-/// Starts GPT-Live sessions for the phone's WebRTC offers and follows each over a sideband socket.
+/// Starts GPT-Live sessions: for the phone's WebRTC offers, following each over a sideband socket,
+/// and on a socket of their own that carries the audio too.
 struct OpenAILiveVoice: VoiceService {
   private static let sessions = "https://api.openai.com/v1/live/sessions"
-  private static let rehearsals = "wss://api.openai.com/v1/live/sessions"
+  private static let sockets = "wss://api.openai.com/v1/live/sessions"
   private static let timeout: TimeInterval = 30
   private static let log = Logger(subsystem: "codes.tim.PhoneIO.Helper", category: "voice")
 
@@ -32,7 +33,7 @@ struct OpenAILiveVoice: VoiceService {
     )
     let created = try await create(body, key: key)
     let attachment = try Self.authorized(
-      "\(Self.rehearsals)/\(created.session.id)/attach",
+      "\(Self.sockets)/\(created.session.id)/attach",
       key: key
     )
     let session = OpenAILiveSession(answer: created.transport.sdp, opening: nil) {
@@ -73,11 +74,11 @@ struct OpenAILiveVoice: VoiceService {
   }
 }
 
-extension OpenAILiveVoice: VoiceRehearsing {
-  func startRehearsal(briefing: VoiceBriefing) async throws -> any RehearsedVoiceSession {
-    let connection = try Self.authorized(Self.rehearsals, key: try key())
+extension OpenAILiveVoice: VoiceCarrying {
+  func startCarriedSession(briefing: VoiceBriefing) async throws -> any CarriedVoiceSession {
+    let connection = try Self.authorized(Self.sockets, key: try key())
     let start = LiveCommand.start(
-      .init(briefing: briefing, configuration: await settings.settings.voice, format: .rehearsal)
+      .init(briefing: briefing, configuration: await settings.settings.voice, format: .carried)
     )
     let session = OpenAILiveSession(answer: "", opening: start) {
       URLSession.shared.webSocketTask(with: connection)
@@ -93,8 +94,11 @@ private struct EventHeader: Decodable {
 }
 
 /// A GPT-Live session followed, and steered, through a socket: the sideband of a phone's session,
-/// or the one connection of a rehearsal.
-private actor OpenAILiveSession: RehearsedVoiceSession {
+/// or the one connection of a session whose audio the helper carries.
+private actor OpenAILiveSession: CarriedVoiceSession {
+  /// How many stretches of speech wait for a listener before the oldest are dropped.
+  private static let speechBacklog = 1_024
+
   private static let closeGrace: Duration = .seconds(20)
 
   /// The waits before each further attempt to attach a sideband that OpenAI was not ready for.
@@ -114,16 +118,19 @@ private actor OpenAILiveSession: RehearsedVoiceSession {
   }()
   private static let traceLength = 600
   private static let delegationCreated = "session.delegation.created"
-  private static let audioEvents = ["session.input_audio.append", "session.output_audio.delta"]
+  private static let outputAudio = "session.output_audio.delta"
+  private static let audioEvents = ["session.input_audio.append", outputAudio]
 
   nonisolated let sdpAnswer: String
   nonisolated let events: AsyncStream<VoiceEvent>
+  nonisolated let speech: AsyncStream<Data>
 
   private let attach: @Sendable () -> URLSessionWebSocketTask
 
   /// What each newly opened socket is sent first.
   private let opening: LiveCommand?
   private let continuation: AsyncStream<VoiceEvent>.Continuation
+  private let speaking: AsyncStream<Data>.Continuation
   private var sideband: URLSessionWebSocketTask
   private var hasHeardFromSession = false
   private var ledger = DelegationLedger()
@@ -139,6 +146,9 @@ private actor OpenAILiveSession: RehearsedVoiceSession {
     self.attach = attach
     sideband = attach()
     (events, continuation) = AsyncStream.makeStream()
+    (speech, speaking) = AsyncStream.makeStream(
+      bufferingPolicy: .bufferingNewest(Self.speechBacklog)
+    )
     sideband.resume()
   }
 
@@ -148,6 +158,7 @@ private actor OpenAILiveSession: RehearsedVoiceSession {
     reading = Task {
       await readUntilClosed()
       continuation.finish()
+      speaking.finish()
       sideband.cancel(with: .normalClosure, reason: nil)
     }
   }
@@ -220,11 +231,19 @@ private actor OpenAILiveSession: RehearsedVoiceSession {
       return false
     }
     note(event, from: text)
+    if let samples = carriedSpeech(in: event) { speaking.yield(samples) }
     if track(event) { await send(.continueWork) }
     guard let voiceEvent = event.voiceEvent else { return false }
     continuation.yield(voiceEvent)
     if case .closed = voiceEvent { return true }
     return false
+  }
+
+  /// The audio an event carries on a session's own socket. A sideband reflects the audio that a
+  /// phone hears over WebRTC, which nobody needs.
+  private func carriedSpeech(in event: LiveEvent) -> Data? {
+    guard opening != nil, event.type == Self.outputAudio else { return nil }
+    return event.delta.flatMap { Data(base64Encoded: $0) }
   }
 
   /// Logs a message that can't be decoded. It may hold what was said, so only its type and size

@@ -55,6 +55,7 @@
             <li>Calls go to OpenAI under your own API key, including your voice and material from the folders you share. For those folders, the end of an agent’s message can also go to OpenAI when no call is in progress.</li>
             <li>When the voice agent asks a copy of a session a question, the copy runs through your own Claude Code or Codex, so the question and the session’s conversation go to Anthropic or OpenAI.</li>
             <li>Your iPhone and Mac connect directly through Tailscale, or through PhoneIO’s relay, encrypted end to end.</li>
+            <li>A call on your Apple Watch sends its audio to your Mac through the relay, encrypted end to end, and your Mac passes it to OpenAI.</li>
             <li>Ringing and notifications reach Apple’s push service through PhoneIO’s small relay, or directly with a push key of your own.</li>
             <li>Your OpenAI key stays on your Mac. The phone never receives it, and it is sent only to OpenAI.</li>
             <li>Crash reports are off unless you agree to them.</li>
@@ -71,6 +72,12 @@
           whether it is unlocked and what you do with a call. A call’s audio is the exception: it
           goes from your phone straight to OpenAI, never through PhoneIO’s relay, and PhoneIO uses no
           other server to carry it.
+        </p>
+        <p>
+          A call on your Apple Watch takes another way, because the watch can’t reach OpenAI as the
+          phone does. The watch sends its audio to your Mac through the relay, encrypted end to end
+          like everything else there, and your Mac passes it to OpenAI. When you pair, your iPhone
+          hands the pairing to the PhoneIO app on your watch, and takes it back when you unpair.
         </p>
         <p>
           If both devices use your own <a href="https://tailscale.com">Tailscale</a> network, they
@@ -100,6 +107,7 @@
         <p><strong>On your iPhone:</strong> the pairing with your Mac, in the iOS Keychain, and the
           instructions you were shown that haven’t reached a session, with the call and session they
           belong to. Those are left out of iCloud and computer backups.</p>
+        <p><strong>On your Apple Watch:</strong> the pairing with your Mac, in the watch’s Keychain.</p>
         <p>The text of an instruction is removed from both devices when it is delivered. One that
           is never delivered is removed two hours after it was drafted or queued, or the next time
           PhoneIO runs after that. Discarding an unsent instruction, or hanging up yourself, removes
@@ -171,6 +179,7 @@
         <p><strong>For rings and notifications, it receives:</strong></p>
         <ul>
           <li>from your iPhone, when it registers: its two push tokens, and whether they are for Apple’s development or production push service;</li>
+          <li>from your Apple Watch, if you use the watch app, when it registers: its one push token, and the same about which push service;</li>
           <li>from your Mac, to ring: the grant described below, a random call identifier and the caller name “PhoneIO”;</li>
           <li>from your Mac, for a notification: the grant, the notification’s title and body, which name the shared folder, the session’s identifier, and whether the notification offers to call back.</li>
         </ul>
@@ -193,8 +202,10 @@
           Mac you paired before, or a copy of its settings, may still be able to ring or notify your
           iPhone until its grant runs out. A grant does nothing else: it gives no access to your
           sessions or your Mac.</p>
-        <p><strong>It never receives</strong> call audio or your OpenAI key, and it cannot read the
-          contents of your sessions or the instructions sent to them.</p>
+        <p><strong>It never receives</strong> your OpenAI key, or call audio it can read: a call on
+          your iPhone sends no audio through it, and a call on your Apple Watch passes through
+          encrypted end to end. It cannot read the contents of your sessions or the instructions
+          sent to them.</p>
         <p><strong>To ring without it,</strong> use a push key from your own Apple Developer account
           (<strong>Settings…</strong> &#9656; <strong>Calls</strong> &#9656; <strong>Use My Own Push
           Key…</strong> in the helper), with a phone app signed by your team. Rings and notifications
