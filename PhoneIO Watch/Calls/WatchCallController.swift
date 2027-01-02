@@ -250,7 +250,6 @@ extension WatchCallController {
     call?.phase = .connecting
     pendingAnswer = action
     Task {
-      await link.send(.unlocked(WatchLockState.isUnlocked))
       await link.send(.answered(id))
       await link.send(.joined(id))
     }
