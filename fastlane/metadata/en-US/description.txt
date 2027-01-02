@@ -1,4 +1,4 @@
-PhoneIO calls your iPhone when a Claude Code or Codex session on your Mac needs your input and you’re away from the screen.
+PhoneIO calls your iPhone when a Claude Code or Codex session on your Mac is ready for you and you’re away from the screen.
 
 PhoneIO is a companion app. It does nothing without PhoneIO Helper, a free, open-source menu bar app for your Mac.
 

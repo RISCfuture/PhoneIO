@@ -28,23 +28,23 @@ extension NotificationReason {
         String(localized: "“\(project)” finished and asks nothing.", bundle: .module)
       case .quietHours:
         String(
-          localized: "“\(project)” needs you. The phone didn’t ring because of quiet hours.",
+          localized: "“\(project)” is ready for you. The phone didn’t ring because of quiet hours.",
           bundle: .module
         )
       case .microphoneInUse:
         String(
           localized:
-            "“\(project)” needs you. The phone didn’t ring because the Mac’s microphone is in use.",
+            "“\(project)” is ready for you. The phone didn’t ring because the Mac’s microphone is in use.",
           bundle: .module
         )
       case .spendingLimitReached:
         String(
           localized:
-            "“\(project)” needs you. The phone didn’t ring because today’s calls have reached the spending limit.",
+            "“\(project)” is ready for you. The phone didn’t ring because today’s calls have reached the spending limit.",
           bundle: .module
         )
       case .missedCall:
-        String(localized: "“\(project)” needs you. The call wasn’t answered.", bundle: .module)
+        String(localized: "“\(project)” is ready for you. The call wasn’t answered.", bundle: .module)
     }
   }
 }

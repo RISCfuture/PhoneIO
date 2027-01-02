@@ -1,6 +1,6 @@
 {
   "call": "Your coding agent *calls you*",
-  "sessions": "See which sessions *need you*",
+  "sessions": "See which sessions are *ready*",
   "session": "Read exactly what it *asked*",
   "draft": "Say it, check\u00a0it, *send\u00a0it*",
   "risky-draft": "Affects production? Confirm\u00a0*it’s\u00a0you*"

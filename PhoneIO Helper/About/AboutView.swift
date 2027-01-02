@@ -18,7 +18,7 @@ struct AboutView: View {
 
       VStack(spacing: 4) {
         Text(verbatim: info.name).font(.title2).bold()
-        Text("Calls your iPhone when a coding session needs you.")
+        Text("Calls your iPhone when a coding session is ready for you.")
           .font(.callout)
         Text("Version \(info.version) (\(info.build))")
           .font(.callout)

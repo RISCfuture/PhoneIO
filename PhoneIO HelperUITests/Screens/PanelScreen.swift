@@ -65,7 +65,7 @@ struct PanelScreen {
 
   /// Unfolds the sessions that aren't waiting for the person.
   func showOtherSessions() async {
-    await app.disclosureTriangles["otherSessions"].firstMatch.assertExists().click()
+    await app.buttons["otherSessions"].firstMatch.assertExists().click()
   }
 
   /// Fails the test unless the menu bar item comes to give `cause` as what is wrong. The helper

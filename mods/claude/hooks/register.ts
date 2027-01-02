@@ -16,7 +16,7 @@ const RETRY_MS = 5_000
 /** The slash command that says the person is leaving the Mac; `off` as its argument takes it back. */
 const CALL_ME = {
   name: 'call-me',
-  description: 'Has PhoneIO phone you when a session needs you; “off” when you’re back.',
+  description: 'Has PhoneIO phone you when a session is ready for you; “off” when you’re back.',
   argumentHint: '[off]',
   immediate: true,
 } as const

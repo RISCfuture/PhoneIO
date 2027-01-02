@@ -5,8 +5,8 @@
 [![Periphery](https://github.com/RISCfuture/PhoneIO/actions/workflows/periphery.yml/badge.svg)](https://github.com/RISCfuture/PhoneIO/actions/workflows/periphery.yml)
 [![Platform](https://img.shields.io/badge/platform-iOS%2027%20%7C%20macOS%2027-lightgrey.svg)](https://developer.apple.com/)
 
-PhoneIO phones you on your iPhone when a Claude Code or Codex session on your Mac needs
-your input and you're away from the screen. A voice agent tells you what the session
+PhoneIO phones you on your iPhone when a Claude Code or Codex session on your Mac is ready
+for you and you're away from the screen. A voice agent tells you what the session
 did and what it needs, answers your questions about the project, drafts your reply and
 reads it back, and then starts the session's next turn with it.
 

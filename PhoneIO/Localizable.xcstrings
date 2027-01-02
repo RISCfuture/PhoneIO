@@ -84,7 +84,7 @@
     "Call to answer, or answer on your Mac." : {
 
     },
-    "Calls still ring, but PhoneIO can’t tell you about one you missed or one it held back. Allow notifications in Settings." : {
+    "Calls still ring, but PhoneIO can’t tell you about one that went unanswered or one it held back. Allow notifications in Settings." : {
 
     },
     "Camera" : {
@@ -225,10 +225,10 @@
     "Not reachable" : {
 
     },
-    "Nothing is waiting for your answer." : {
+    "There’s nothing to answer here." : {
 
     },
-    "Nothing was waiting for your answer." : {
+    "There was nothing to answer here." : {
 
     },
     "Notifications Are Off" : {
@@ -276,7 +276,7 @@
     "PhoneIO needs the microphone for calls. Allow it in Settings." : {
 
     },
-    "PhoneIO rings you when a Claude Code or Codex session on your Mac needs an answer and you’re away." : {
+    "PhoneIO rings you when a Claude Code or Codex session on your Mac is ready for you and you’re away." : {
 
     },
     "Point the camera at the code on your Mac." : {
@@ -380,7 +380,7 @@
     "The session didn’t take it. It may have moved on." : {
 
     },
-    "The session is working. Its message appears here once it’s waiting for you." : {
+    "The session is working. Its message appears here once it’s ready for you." : {
 
     },
     "The session was working and had left no message." : {
@@ -422,19 +422,19 @@
     "Version" : {
 
     },
-    "Waiting %@" : {
+    "Ready for %@" : {
 
     },
     "Waiting for %@…" : {
 
     },
-    "Waiting for you" : {
+    "Ready for you" : {
 
     },
-    "Waiting for You" : {
+    "Ready for You" : {
 
     },
-    "Waiting less than a minute" : {
+    "Ready for less than a minute" : {
 
     },
     "Was idle" : {
@@ -443,7 +443,7 @@
     "Was stopped" : {
 
     },
-    "Was waiting" : {
+    "Was ready" : {
 
     },
     "Was working" : {

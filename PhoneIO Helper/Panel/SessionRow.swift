@@ -61,11 +61,11 @@ private struct SessionState: View {
       if wait < Self.minute {
         Text("<\(Self.minute, format: Self.briefly)")
           .monospaced()
-          .accessibilityLabel(Text("Waiting less than a minute"))
+          .accessibilityLabel(Text("Ready for less than a minute"))
       } else {
         Text(wait, format: Self.briefly)
           .monospaced()
-          .accessibilityLabel(Text("Waiting \(wait, format: Self.inWords)"))
+          .accessibilityLabel(Text("Ready for \(wait, format: Self.inWords)"))
       }
     } else {
       Text(session.status.name)

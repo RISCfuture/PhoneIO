@@ -56,9 +56,9 @@ final class RingWarningNotifier: NSObject {
     content.title = String(localized: "Calling your iPhone in \(wait)")
     content.body =
       if let project {
-        String(localized: "A session in “\(project)” needs you. Use the Mac to stay here instead.")
+        String(localized: "A session in “\(project)” is ready for you. Use the Mac to stay here instead.")
       } else {
-        String(localized: "A session needs you. Use the Mac to stay here instead.")
+        String(localized: "A session is ready for you. Use the Mac to stay here instead.")
       }
     content.sound = .default
     content.categoryIdentifier = Self.category

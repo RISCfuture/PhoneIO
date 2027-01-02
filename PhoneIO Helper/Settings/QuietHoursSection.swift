@@ -29,7 +29,7 @@ struct QuietHoursSection: View {
     } header: {
       Text("Quiet hours")
     } footer: {
-      Text("Sessions that need you during quiet hours send a notification instead.")
+      Text("Sessions that are ready for you during quiet hours send a notification instead.")
     }
   }
 

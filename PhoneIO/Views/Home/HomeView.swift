@@ -71,7 +71,7 @@ private struct CurrentSessionSections: View {
 
   var body: some View {
     if !sessions.waiting.isEmpty {
-      Section("Waiting for You") { SessionRows(sessions: sessions.waiting) }
+      Section("Ready for You") { SessionRows(sessions: sessions.waiting) }
     }
     if !sessions.notWaiting.isEmpty {
       Section("Other Sessions") { SessionRows(sessions: sessions.notWaiting) }

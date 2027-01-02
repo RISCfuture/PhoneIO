@@ -177,12 +177,12 @@ private struct NoMessageText: View {
     switch status {
       case .working:
         isCurrent
-          ? Text("The session is working. Its message appears here once it’s waiting for you.")
+          ? Text("The session is working. Its message appears here once it’s ready for you.")
           : Text("The session was working and had left no message.")
       case .waiting, .idle:
         isCurrent
-          ? Text("Nothing is waiting for your answer.")
-          : Text("Nothing was waiting for your answer.")
+          ? Text("There’s nothing to answer here.")
+          : Text("There was nothing to answer here.")
       case .interrupted:
         isCurrent
           ? Text("It only accepts a prompt typed at your Mac.")

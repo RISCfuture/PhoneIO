@@ -17,7 +17,7 @@ extension SetupStep {
   /// What the step is for.
   var purpose: LocalizedStringResource {
     switch self {
-      case .agents: "A mod and hooks tell PhoneIO when a session needs you."
+      case .agents: "A mod and hooks tell PhoneIO when a session is ready for you."
       case .openAIKey: "OpenAI provides the voice on calls and bills them to this key."
       case .phone: "Scan a code with your iPhone to link it to this Mac."
       case .projects: "PhoneIO calls only about sessions in folders you share."

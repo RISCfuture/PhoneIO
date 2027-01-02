@@ -91,7 +91,7 @@ struct `Calling the agent` {
     let home = await ScriptedLaunch.paired(mac: .lost)
     await home.lastSeenHeading.assertExists()
     await home.tryAgainButton.assertExists()
-    #expect(home.session("Website").label.contains("Was waiting"))
+    #expect(home.session("Website").label.contains("Was ready"))
     await home.callUnavailableReason.assertExists()
     #expect(!home.callButton.isEnabled)
   }

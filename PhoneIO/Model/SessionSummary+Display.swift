@@ -14,7 +14,7 @@ extension SessionStatus {
   var pastDescription: String {
     switch self {
       case .working: String(localized: "Was working")
-      case .waiting: String(localized: "Was waiting")
+      case .waiting: String(localized: "Was ready")
       case .idle: String(localized: "Was idle")
       case .interrupted: String(localized: "Was stopped")
     }

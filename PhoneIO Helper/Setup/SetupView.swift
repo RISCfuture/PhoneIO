@@ -135,7 +135,7 @@ private struct SetupMasthead: View {
         if let failure {
           TroubleLabel(message: failure.reason)
         } else {
-          Text("Your iPhone rings when a coding session needs you and you’re away from your Mac.")
+          Text("Your iPhone rings when a coding session is ready for you and you’re away from your Mac.")
             .foregroundStyle(.secondary)
         }
       }

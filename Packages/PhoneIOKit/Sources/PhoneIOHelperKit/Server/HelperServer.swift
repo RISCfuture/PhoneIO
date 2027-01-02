@@ -253,7 +253,7 @@ extension HelperServer {
     }
     return String(
       localized: """
-        PhoneIO will ring your phone when a session in a shared project needs you. Run /call-me \
+        PhoneIO will ring your phone when a session in a shared project is ready for you. Run /call-me \
         off, or “phoneio back”, when you return.
         """,
       bundle: .module

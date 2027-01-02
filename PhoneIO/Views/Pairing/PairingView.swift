@@ -51,7 +51,7 @@ private struct WelcomeHeader: View {
         .accessibilityIdentifier("welcome-title")
       Text(
         """
-        PhoneIO rings you when a Claude Code or Codex session on your Mac needs an answer and \
+        PhoneIO rings you when a Claude Code or Codex session on your Mac is ready for you and \
         you’re away.
         """
       )

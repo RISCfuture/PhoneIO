@@ -148,12 +148,12 @@ extension Text {
         case .waiting:
           if let start = session.waitingSince {
             if date < start + Self.shortestCountedWait {
-              Text("Waiting less than a minute")
+              Text("Ready for less than a minute")
             } else {
-              Text("Waiting \(Text(.currentDate, format: .waitingTime(since: start)))")
+              Text("Ready for \(Text(.currentDate, format: .waitingTime(since: start)))")
             }
           } else {
-            Text("Waiting for you")
+            Text("Ready for you")
           }
         case .idle: Text("Idle")
         case .interrupted: Text("Stopped")

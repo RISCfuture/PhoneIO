@@ -3,7 +3,7 @@ import PhoneIOHelperKit
 
 struct Leaving: AsyncParsableCommand {
   static let configuration = CommandConfiguration(
-    abstract: "Says you’re leaving the Mac, so the phone rings as soon as a session needs you."
+    abstract: "Says you’re leaving the Mac, so the phone rings as soon as a session is ready for you."
   )
 
   func run() async throws {

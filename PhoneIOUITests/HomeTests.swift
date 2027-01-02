@@ -12,7 +12,7 @@ struct `Watching the sessions` {
 
     // The link misses one attempt before it gets through, which takes several seconds.
     await home.lastSeenHeading.assertHidden(timeout: 20)
-    #expect(home.session("Website").label.contains("Waiting"))
+    #expect(home.session("Website").label.contains("Ready"))
   }
 
   @Test

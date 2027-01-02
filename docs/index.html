@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PhoneIO: your coding agent calls you</title>
-    <meta name="description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac needs your answer, so you can talk it through and reply by voice." />
+    <meta name="description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac is ready for you, so you can talk it through and reply by voice." />
     <link rel="canonical" href="https://riscfuture.github.io/PhoneIO/" />
     <meta name="author" content="Tim Morgan" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -21,17 +21,17 @@
     <meta property="og:site_name" content="PhoneIO" />
     <meta property="og:url" content="https://riscfuture.github.io/PhoneIO/" />
     <meta property="og:title" content="PhoneIO: your coding agent calls you" />
-    <meta property="og:description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac needs your answer, so you can talk it through and reply by voice." />
+    <meta property="og:description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac is ready for you, so you can talk it through and reply by voice." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="PhoneIO: your coding agent calls you" />
-    <meta name="twitter:description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac needs your answer, so you can talk it through and reply by voice." />
+    <meta name="twitter:description" content="PhoneIO rings your iPhone when a Claude Code or Codex session on your Mac is ready for you, so you can talk it through and reply by voice." />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "PhoneIO",
         "url": "https://riscfuture.github.io/PhoneIO/",
-        "description": "Rings your iPhone when a Claude Code or Codex session on your Mac needs your answer.",
+        "description": "Rings your iPhone when a Claude Code or Codex session on your Mac is ready for you.",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS 27.3 or later, iOS 27.3 or later",
         "author": { "@type": "Person", "name": "Tim Morgan", "url": "https://github.com/RISCfuture" },
@@ -74,7 +74,7 @@
           <div class="story-opening" data-scene="4" data-intro="1.5 2 3 4">
             <h1>Your coding agent calls you.</h1>
             <p class="lede">
-              When a Claude Code or Codex session on your Mac needs your answer and you’re away from
+              When a Claude Code or Codex session on your Mac is ready for you and you’re away from
               the screen, PhoneIO rings your iPhone. A voice agent tells you what the session needs,
               answers your questions about the project, drafts your reply and, once you confirm it,
               sends it back so the session continues.
@@ -94,7 +94,7 @@
                 <div class="scr scr-ring" data-from="1" data-until="1">
                   <img src="assets/icon.png" width="72" height="72" alt="" />
                   <p class="scr-title">PhoneIO</p>
-                  <p class="scr-sub">Website needs an answer</p>
+                  <p class="scr-sub">Website is ready for you</p>
                   <div class="ring-actions">
                     <span class="orb orb-end"><svg class="icon"><use href="#icon-phone-off" /></svg></span>
                     <span class="orb orb-answer"><svg class="icon"><use href="#icon-phone" /></svg></span>
@@ -132,9 +132,9 @@
                 <div class="scr scr-home" data-from="8" data-until="8">
                   <p class="home-title">PhoneIO</p>
                   <p class="home-sub">Connected to Studio</p>
-                  <small>Waiting for You</small>
+                  <small>Ready for You</small>
                   <div class="rows">
-                    <p><b>Weather</b><span class="waiting">Waiting 3 minutes</span> Claude Code</p>
+                    <p><b>Weather</b><span class="waiting">Ready for 3 minutes</span> Claude Code</p>
                   </div>
                   <small>Other Sessions</small>
                   <div class="rows">
@@ -150,14 +150,15 @@
 
           <div class="story-beats" id="how">
             <div class="beat" data-scene="1">
-              <h2>A waiting session rings your iPhone</h2>
+              <h2>A session with a question rings your iPhone</h2>
               <p>A session in a folder you share that asks a question or is blocked rings your phone
-                once you’ve left the Mac alone. Finished work never rings.</p>
+                once you’ve left the Mac alone. Finished work never rings, and a turn rings only once:
+                let it go, and the session stays as it is until you’re back.</p>
             </div>
             <div class="beat" data-scene="2">
               <h2>The voice agent says what the session asked</h2>
               <p>Answer like any call. The voice agent tells you what the session did and what it
-                is waiting for.</p>
+                is asking.</p>
             </div>
             <div class="beat" data-scene="3">
               <h2>The agent can read the project</h2>
@@ -180,13 +181,13 @@
               <p>The session’s next turn starts with your instruction.</p>
             </div>
             <div class="beat" data-scene="7">
-              <h2>One call covers every waiting session</h2>
-              <p>When several sessions wait, one call goes through them in turn.</p>
+              <h2>One call covers every session that’s ready</h2>
+              <p>When several sessions are ready, one call goes through them in turn.</p>
             </div>
             <div class="beat" data-scene="8">
               <h2>You can also place the call</h2>
               <p>Use Call the Agent in the phone app, or Call Back on the notification left by a
-                missed call.</p>
+                call that went unanswered.</p>
             </div>
           </div>
         </div>
@@ -199,7 +200,7 @@
               <div class="menubar"><span class="menubar-item"></span><span>Fri 9:41 AM</span></div>
               <div class="notice" data-from="1" data-until="1">
                 <b>Calling your iPhone in 20 seconds</b>
-                A session in “Website” needs you. Use the Mac to stay here instead.
+                A session in “Website” is ready for you. Use the Mac to stay here instead.
               </div>
               <div class="panel">
                 <p class="panel-head"><img src="assets/icon.png" width="28" height="28" alt="" />
@@ -212,9 +213,9 @@
                 </p>
                 <p class="toggle"><span>I’m Leaving</span><i data-from="2" data-until="2"></i></p>
                 <p class="toggle"><span>Do Not Disturb</span><i data-from="9" data-until="9"></i></p>
-                <small>Waiting for You</small>
+                <small>Ready for You</small>
                 <p class="panel-row waiting-row on" data-from="1" data-until="4"><b>Website</b>Which database should I use?</p>
-                <p class="panel-row none" data-from="0" data-until="0">No sessions are waiting</p>
+                <p class="panel-row none" data-from="0" data-until="0">No sessions are ready for you</p>
                 <small>Other Sessions</small>
                 <p class="panel-row"><b>Server</b>Working, Codex</p>
                 <p class="panel-row" data-from="0" data-until="0"><b>Website</b>Working, Claude Code</p>

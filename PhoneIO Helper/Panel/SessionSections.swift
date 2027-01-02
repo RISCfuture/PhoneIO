@@ -28,22 +28,46 @@ struct SessionSections: View {
       }
     }
     if !waiting.isEmpty {
-      Section("Waiting for You") {
+      Section("Ready for You") {
         ForEach(waiting) { SessionRow(model: model, session: $0) }
       }
     }
     if !others.isEmpty {
       Section {
-        DisclosureGroup(isExpanded: $showsOthers) {
+        if showsOthers {
           ForEach(others) { SessionRow(model: model, session: $0) }
-        } label: {
-          Text("Other Sessions")
-            .badge(others.count)
-            .togglesOnClick($showsOthers)
         }
-        .accessibilityIdentifier("otherSessions")
+      } header: {
+        OtherSessionsHeader(count: others.count, isExpanded: $showsOthers)
       }
     }
+  }
+}
+
+/// The heading over the sessions that aren't waiting, which folds and unfolds them.
+private struct OtherSessionsHeader: View {
+  let count: Int
+
+  @Binding var isExpanded: Bool
+
+  var body: some View {
+    Button {
+      withAnimation { isExpanded.toggle() }
+    } label: {
+      HStack {
+        Text("Other Sessions")
+        Spacer()
+        Text(count, format: .number)
+          .monospacedDigit()
+        Image(systemName: "chevron.right")
+          .rotationEffect(isExpanded ? .degrees(90) : .zero)
+          .accessibilityHidden(true)
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+    .accessibilityIdentifier("otherSessions")
   }
 }
 
@@ -75,7 +99,7 @@ extension SessionStatus {
   var name: LocalizedStringResource {
     switch self {
       case .working: "Working"
-      case .waiting: "Waiting for You"
+      case .waiting: "Ready for You"
       case .idle: "Idle"
       case .interrupted: "Stopped"
     }

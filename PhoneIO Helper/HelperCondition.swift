@@ -21,8 +21,8 @@ extension HelperCondition {
       case .ringing: "PhoneIO: calling your iPhone"
       case .onCall: "PhoneIO: on a call"
       case .needsAttention(let trouble): "PhoneIO: \(trouble.statement)"
-      case .waiting(let sessions): "PhoneIO: \(sessions) sessions waiting for you"
-      case .idle: "PhoneIO: no sessions waiting"
+      case .waiting(let sessions): "PhoneIO: \(sessions) sessions ready for you"
+      case .idle: "PhoneIO: no sessions ready for you"
     }
   }
 }

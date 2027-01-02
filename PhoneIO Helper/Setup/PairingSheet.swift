@@ -137,7 +137,7 @@ private struct PairedPhone: View {
             if awaitsRegistration {
               Text("Open PhoneIO on your iPhone to finish setting up calls.")
             } else {
-              Text("It rings when a session needs you and you’re away from this Mac.")
+              Text("It rings when a session is ready for you and you’re away from this Mac.")
             }
           }
           .foregroundStyle(.secondary)
