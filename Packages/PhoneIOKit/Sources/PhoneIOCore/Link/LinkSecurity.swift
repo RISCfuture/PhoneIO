@@ -8,6 +8,7 @@ public struct LinkSecret: Sendable {
   private static let handshakePurpose = Data("PhoneIO link handshake".utf8)
 
   private let token: SymmetricKey
+  private let handset: Handset
 
   /// Names the pair to a relay, which can work out nothing of the secret from it.
   public var channel: RelayLinkChannel {
@@ -23,15 +24,19 @@ public struct LinkSecret: Sendable {
   /// What only the two ends can mix into the keys of a conversation.
   fileprivate var handshakeSalt: Data { derived(for: Self.handshakePurpose) }
 
-  /// - Parameter token: The pairing token, which the phone read from the Mac's screen.
-  public init(token: String) {
+  /// - Parameters:
+  ///   - token: The pairing token, which the phone read from the Mac's screen.
+  ///   - handset: The device that meets the helper. Each has a channel and keys of its own, so
+  ///     one never takes another's place at a relay.
+  public init(token: String, handset: Handset = .phone) {
     self.token = SymmetricKey(data: Data(token.utf8))
+    self.handset = handset
   }
 
   private func derived(for purpose: Data) -> Data {
     HKDF<SHA256>.deriveKey(
       inputKeyMaterial: token,
-      info: purpose,
+      info: handset == .phone ? purpose : purpose + Data(" for a \(handset.rawValue)".utf8),
       outputByteCount: Self.keyByteCount
     ).bytes
   }

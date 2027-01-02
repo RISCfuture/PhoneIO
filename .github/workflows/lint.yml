@@ -50,6 +50,6 @@ jobs:
         # Every source directory is named, so a new one is covered only once it is added to this
         # list.
         run: |
-          find PhoneIO "PhoneIO Helper" phoneio-cli \
+          find PhoneIO "PhoneIO Helper" "PhoneIO Watch" Handsets phoneio-cli \
             Packages/PhoneIOKit/Package.swift Packages/PhoneIOKit/Sources Packages/PhoneIOKit/Tests \
             -name '*.swift' -exec swift format lint --strict {} +

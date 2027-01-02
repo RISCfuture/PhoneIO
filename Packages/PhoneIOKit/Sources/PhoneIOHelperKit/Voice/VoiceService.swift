@@ -148,15 +148,20 @@ public protocol VoiceSession: Sendable {
   func close() async
 }
 
-/// A voice conversation the helper itself speaks into, standing in for a phone.
-public protocol RehearsedVoiceSession: VoiceSession {
+/// A voice conversation whose audio the helper carries itself: to and from a handset that has no
+/// WebRTC, or for a rehearsal, where the helper speaks in the person's place.
+public protocol CarriedVoiceSession: VoiceSession {
+  /// What the voice says, in stretches of mono 16-bit PCM at 24 kHz. The oldest of what nobody
+  /// takes is dropped.
+  var speech: AsyncStream<Data> { get }
+
   /// Sends the next stretch of the caller's audio: mono 16-bit PCM at 24 kHz.
   func hear(_ audio: Data) async
 }
 
-/// Starts voice conversations that need no phone.
-public protocol VoiceRehearsing: Sendable {
-  func startRehearsal(briefing: VoiceBriefing) async throws -> any RehearsedVoiceSession
+/// Starts voice conversations whose audio the helper carries.
+public protocol VoiceCarrying: Sendable {
+  func startCarriedSession(briefing: VoiceBriefing) async throws -> any CarriedVoiceSession
 }
 
 /// Starts voice conversations.

@@ -19,9 +19,13 @@ struct RelayPushSender: PushSending, PhoneNotifying {
     self.transport = transport
   }
 
-  func ring(_ announcement: CallAnnouncement, phone: PhoneRegistration) async throws {
+  func ring(
+    _ announcement: CallAnnouncement,
+    phone: PhoneRegistration,
+    handset: Handset
+  ) async throws {
     let ring = RelayRing(grant: try grant(of: phone), announcement: announcement)
-    try await post(ring, to: Relay.ringsPath, for: phone)
+    try await post(ring, to: Relay.ringsPath, for: phone, handset: handset)
   }
 
   func notify(_ notice: PhoneNotice, phone: PhoneRegistration) async throws {
@@ -32,7 +36,7 @@ struct RelayPushSender: PushSending, PhoneNotifying {
       session: notice.session.description,
       offersCallBack: notice.offersCallBack
     )
-    try await post(notice, to: Relay.noticesPath, for: phone)
+    try await post(notice, to: Relay.noticesPath, for: phone, handset: .phone)
   }
 
   private func grant(of phone: PhoneRegistration) throws -> String {
@@ -40,38 +44,53 @@ struct RelayPushSender: PushSending, PhoneNotifying {
     return grant.sealed
   }
 
-  private func post(_ body: some Encodable, to path: String, for phone: PhoneRegistration)
-    async throws
-  {
+  private func post(
+    _ body: some Encodable,
+    to path: String,
+    for phone: PhoneRegistration,
+    handset: Handset
+  ) async throws {
     guard let relay = await settings.settings.relay else { throw PushError.notConfigured }
     var request = URLRequest(url: relay.appending(path: path), timeoutInterval: Self.timeout)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.httpBody = try RelayCoding.encoder.encode(body)
     let (data, response) = try await transport(request)
-    try await settle(RelayAnswer(data: data, response: response), for: phone)
+    try await settle(RelayAnswer(data: data, response: response), for: phone, handset: handset)
   }
 
   /// Keeps what a relay's answer says about the phone, and throws when the push did not go out.
-  private func settle(_ answer: RelayAnswer, for phone: PhoneRegistration) async throws {
+  private func settle(
+    _ answer: RelayAnswer,
+    for phone: PhoneRegistration,
+    handset: Handset
+  ) async throws {
     switch answer {
       case .delivered: break
       case .grantRefused:
-        try await replace(phone, with: phone.with(grant: nil))
+        try await replace(phone, with: phone.with(grant: nil), as: handset)
         throw PushError.notRegistered
       case .phoneGone:
-        try await replace(phone, with: PhoneRegistration(name: phone.name, pushToken: nil))
+        try await replace(
+          phone,
+          with: PhoneRegistration(name: phone.name, pushToken: nil),
+          as: handset
+        )
         throw PushError.phoneGone
       case .refused(let reason):
         throw PushError.relayRefused(reason: reason)
     }
   }
 
-  /// Saves what the relay's answer changed about the phone, unless the phone has registered anew
-  /// since the push was sent.
-  private func replace(_ phone: PhoneRegistration, with changed: PhoneRegistration) async throws {
+  /// Saves what the relay's answer changed about the handset, unless the handset has registered
+  /// anew since the push was sent.
+  private func replace(
+    _ phone: PhoneRegistration,
+    with changed: PhoneRegistration,
+    as handset: Handset
+  ) async throws {
     try await settings.update { settings in
-      if settings.phone == phone { settings.phone = changed }
+      if settings[handset] == phone { settings[handset] = changed }
     }
   }
 }
@@ -140,8 +159,12 @@ struct ConfiguredPushSender: PushSending, PhoneNotifying {
     relayed = RelayPushSender(settings: settings)
   }
 
-  func ring(_ announcement: CallAnnouncement, phone: PhoneRegistration) async throws {
-    try await ringer.ring(announcement, phone: phone)
+  func ring(
+    _ announcement: CallAnnouncement,
+    phone: PhoneRegistration,
+    handset: Handset
+  ) async throws {
+    try await ringer.ring(announcement, phone: phone, handset: handset)
   }
 
   func notify(_ notice: PhoneNotice, phone: PhoneRegistration) async throws {

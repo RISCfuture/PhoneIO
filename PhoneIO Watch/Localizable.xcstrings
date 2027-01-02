@@ -1,0 +1,81 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Allow the microphone for PhoneIO in the Watch app’s privacy settings." : {
+
+    },
+    "Another call is already under way." : {
+
+    },
+    "Call Agent" : {
+
+    },
+    "Calling…" : {
+
+    },
+    "Couldn’t connect the call." : {
+
+    },
+    "Hang Up" : {
+
+    },
+    "Holding the line…" : {
+
+    },
+    "Mute" : {
+
+    },
+    "Not Paired" : {
+
+    },
+    "OK" : {
+
+    },
+    "On a call" : {
+
+    },
+    "Pair PhoneIO on your iPhone with your Mac to call from here." : {
+
+    },
+    "PhoneIO can’t hear you." : {
+
+    },
+    "Send" : {
+
+    },
+    "Sent" : {
+
+    },
+    "The call was cut off." : {
+
+    },
+    "The connection to the agent was lost." : {
+
+    },
+    "This instruction needs Face ID, which a call on your watch can’t ask for." : {
+
+    },
+    "This watch didn’t let the call start." : {
+
+    },
+    "Today’s calls have reached the spending limit set on your Mac." : {
+
+    },
+    "Unmute" : {
+
+    },
+    "Working…" : {
+
+    },
+    "Your Mac" : {
+
+    },
+    "Your Mac couldn’t reach the voice service." : {
+
+    },
+    "Your Mac didn’t answer in time." : {
+
+    }
+  },
+  "version" : "1.1"
+}

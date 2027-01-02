@@ -145,7 +145,7 @@ public struct Tailscale: DirectPathPublishing {
 }
 
 /// Why Tailscale could not carry the phone link.
-public enum TailscaleError: LocalizedError, Equatable {
+enum TailscaleError: LocalizedError, Equatable {
   case notInstalled
   case notConnected
 
@@ -154,11 +154,11 @@ public enum TailscaleError: LocalizedError, Equatable {
 
   case failed(String)
 
-  public var errorDescription: String? {
+  var errorDescription: String? {
     String(localized: "Couldn’t publish the phone link through Tailscale.", bundle: .module)
   }
 
-  public var failureReason: String? {
+  var failureReason: String? {
     switch self {
       case .notInstalled: String(localized: "The tailscale command wasn’t found.", bundle: .module)
       case .notConnected:

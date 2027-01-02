@@ -85,7 +85,11 @@ jobs:
           cat > "$RUNNER_TEMP/periphery-project.json" <<JSON
           {
             "indexstores": ["$RUNNER_TEMP/peri-dd/Index.noindex/DataStore"],
-            "plists": ["$PWD/PhoneIO-Info.plist", "$PWD/PhoneIO Helper-Info.plist"],
+            "plists": [
+              "$PWD/PhoneIO-Info.plist",
+              "$PWD/PhoneIO Helper-Info.plist",
+              "$PWD/PhoneIO Watch-Info.plist"
+            ],
             "xibs": [],
             "xcdatamodels": [],
             "xcmappingmodels": [],

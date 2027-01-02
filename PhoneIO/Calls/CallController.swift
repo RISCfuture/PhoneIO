@@ -200,7 +200,7 @@ final class CallController {
         sharesTokens = true
         relay.leaveRelay()
         sendRegistration()
-      case .reachable: break
+      case .reachable, .carrying, .voiced: break
     }
   }
 }
@@ -523,7 +523,8 @@ extension CallCancellation {
   fileprivate var systemReason: CXCallEndedReason {
     switch self {
       case .unanswered: .unanswered
-      case .returnedToMac: .answeredElsewhere
+      case .returnedToMac, .answeredElsewhere: .answeredElsewhere
+      case .declinedElsewhere: .declinedElsewhere
       case .voiceUnavailable, .busy, .spendingLimitReached: .failed
       case .noLongerNeeded, .voiceEnded, .instructionSent, .phoneUnreachable: .remoteEnded
     }

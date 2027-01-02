@@ -44,7 +44,10 @@ extension NotificationReason {
           bundle: .module
         )
       case .missedCall:
-        String(localized: "“\(project)” is ready for you. The call wasn’t answered.", bundle: .module)
+        String(
+          localized: "“\(project)” is ready for you. The call wasn’t answered.",
+          bundle: .module
+        )
     }
   }
 }

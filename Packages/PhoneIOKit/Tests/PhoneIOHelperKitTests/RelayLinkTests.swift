@@ -56,7 +56,7 @@ struct `Reaching the helper through a relay` {
       try await within(patience) {
         try await phone.establish()
         try await phone.send(PhoneLinkCoding.encode(registration))
-        #expect(await link.messages.first { _ in true } == registration)
+        #expect(await link.arrivals.first { _ in true }?.message == registration)
 
         await link.send(sessions)
         let answer = try PhoneLinkCoding.decode(HelperMessage.self, from: try await phone.receive())
@@ -129,7 +129,7 @@ struct `Reaching the helper directly` {
 
     try await within(patience) {
       try await phone.send(.string(PhoneLinkCoding.encode(offer)))
-      #expect(await link.messages.first { _ in true } == offer)
+      #expect(await link.arrivals.first { _ in true }?.message == offer)
 
       await link.send(sessions)
       guard case .string(let text) = try await phone.receive() else {
@@ -190,6 +190,11 @@ private final class PairedSecrets: SecretStore {
 }
 
 private struct NoPushes: ApplePushing {
-  func ring(_: CallAnnouncement, token _: String, environment _: PushEnvironment) {}
+  func ring(
+    _: CallAnnouncement,
+    token _: String,
+    environment _: PushEnvironment,
+    device _: PushDevice
+  ) {}
   func notify(_: RelayNotice, token _: String, environment _: PushEnvironment) {}
 }

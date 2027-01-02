@@ -59,7 +59,9 @@ extension CallFailure {
       case .voiceUnavailable: self = .voiceUnavailable
       case .spendingLimitReached: self = .spendingLimitReached
       case .voiceEnded, .phoneUnreachable: self = .connectionLost
-      case .returnedToMac, .noLongerNeeded, .unanswered, .instructionSent: return nil
+      case .returnedToMac, .noLongerNeeded, .unanswered, .instructionSent, .answeredElsewhere,
+        .declinedElsewhere:
+        return nil
     }
   }
 }

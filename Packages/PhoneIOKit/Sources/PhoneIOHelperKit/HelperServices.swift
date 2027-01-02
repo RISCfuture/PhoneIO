@@ -34,7 +34,7 @@ public struct HelperServices: Sendable {
     settings: SettingsStore,
     secrets: any SecretStore,
     push: any PushSending & PhoneNotifying,
-    voice: any VoiceService & VoiceRehearsing,
+    voice: any VoiceService & VoiceCarrying,
     presence: any PresenceSensing,
     classifier: any TurnClassifying,
     directPath: DirectPath = .init()
@@ -98,6 +98,10 @@ public struct HelperServices: Sendable {
         group.addTask { try await PhoneLinkServer(link: link, secrets: secrets, port: port).run() }
         group.addTask {
           await RelayLinkServer(link: link, secrets: secrets, settings: settings).run()
+        }
+        group.addTask {
+          await RelayLinkServer(link: link, secrets: secrets, settings: settings, handset: .watch)
+            .run()
         }
         group.addTask { await directPath.run() }
         group.addTask { await tellPhoneOfWaysToReachLink() }

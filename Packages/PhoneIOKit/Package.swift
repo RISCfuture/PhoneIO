@@ -112,7 +112,7 @@ let appTargets: [Target] = [
 let package = Package(
   name: "PhoneIOKit",
   defaultLocalization: "en",
-  platforms: [.macOS(.v27), .iOS(.v27)],
+  platforms: [.macOS(.v27), .iOS(.v27), .watchOS(.v27)],
   products: products,
   dependencies: [
     .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.30.0"),

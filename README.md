@@ -19,6 +19,11 @@ PhoneIO has not been released. Until it is, you build it from source. The
 
 - **PhoneIO** (iPhone): rings through PushKit and CallKit, and carries the audio over
   WebRTC.
+- **PhoneIO for Apple Watch** (optional, installed with the iPhone app): places and takes
+  calls on your wrist. The watch rings along with the iPhone while the iPhone is locked
+  or out of touch with the Mac, and answering or declining on one stops the other.
+  watchOS has no WebRTC, so the watch sends its audio to the Mac over the relay link as
+  Opus, and the Mac passes it to OpenAI.
 - **PhoneIO Helper** (Mac menu bar): watches the sessions, decides when to call, sends
   the push and runs the voice agent's tools.
 - **`phoneio`** (command line): installed inside PhoneIO Helper.
@@ -68,7 +73,8 @@ one that has waited longest first; say so if you'd rather leave one as it is.
 
 ## Requirements
 
-- A Mac with macOS 27.3 and an iPhone with iOS 27.3.
+- A Mac with macOS 27.3 and an iPhone with iOS 27.3. An Apple Watch with watchOS 27.3
+  is optional.
 - Xcode 27.3 and Swift 6.4 to build.
 - Claude Code, Codex or both. The Codex CLI must have the `codex queue` command.
 - An OpenAI API key **with a spending limit set on it** in your OpenAI account. Calls
@@ -323,8 +329,8 @@ each other when the phone can’t reach the Mac directly through Tailscale. That
 conversation is encrypted end to end, with keys made from the pairing code and a fresh
 key agreement for every connection, which the relay never holds.
 
-- **It receives** the iPhone’s two push tokens and whether they are for Apple’s
-  development or production push service; and, for each ring or notification, a random
+- **It receives** the iPhone’s two push tokens, the watch’s one if you use the watch app,
+  and whether they are for Apple’s development or production push service; and, for each ring or notification, a random
   call identifier and the caller name “PhoneIO”, or the notification’s text (which
   names the shared folder), the session’s identifier and whether it offers to call back.
   It can read these while it passes them on, and so can Fly.io’s systems, where TLS ends.
@@ -340,8 +346,9 @@ key agreement for every connection, which the relay never holds.
   limiting are held in memory. The relay’s own code doesn’t log tokens, notification text,
   addresses or the pair’s identifier.
 - **It cannot read** sessions, instructions, drafts or call setup.
-- **It never receives** call audio, which goes from the phone straight to OpenAI, or your
-  OpenAI key.
+- **It never receives** your OpenAI key, or call audio it can read. A call on the iPhone
+  sends its audio straight to OpenAI. A call on Apple Watch sends its audio to the Mac
+  through the relay, encrypted end to end like the rest of the link.
 
 With your own push key, the Mac sends pushes straight to Apple. The link still goes
 through the relay when the phone can’t reach the Mac directly. The
@@ -456,6 +463,8 @@ the open-source packages it is built with. To report a vulnerability, see
 | Path | Contents |
 | --- | --- |
 | `PhoneIO/` | The iPhone app |
+| `PhoneIO Watch/` | The Apple Watch app, embedded in the iPhone app |
+| `Handsets/` | Push registration and relay enrolment, compiled into the iPhone and watch apps |
 | `PhoneIO Helper/` | The macOS menu bar app |
 | `phoneio-cli/` | The command-line tool's entry point |
 | `Shared/` | Crash reporting, compiled into both apps |

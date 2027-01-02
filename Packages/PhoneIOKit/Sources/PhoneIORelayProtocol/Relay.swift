@@ -79,10 +79,27 @@ public struct RelayRegistration: Codable, Sendable, Equatable {
 
   public let environment: PushEnvironment
 
-  public init(pushToken: String?, alertToken: String?, environment: PushEnvironment) {
+  /// The device the tokens belong to.
+  public let device: PushDevice
+
+  public init(
+    pushToken: String?,
+    alertToken: String?,
+    environment: PushEnvironment,
+    device: PushDevice = .phone
+  ) {
     self.pushToken = pushToken
     self.alertToken = alertToken
     self.environment = environment
+    self.device = device
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    pushToken = try container.decodeIfPresent(String.self, forKey: .pushToken)
+    alertToken = try container.decodeIfPresent(String.self, forKey: .alertToken)
+    environment = try container.decode(PushEnvironment.self, forKey: .environment)
+    device = try container.decodeIfPresent(PushDevice.self, forKey: .device) ?? .phone
   }
 }
 

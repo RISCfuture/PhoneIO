@@ -32,11 +32,83 @@ struct `Calling the phone` {
   }
 
   @Test
+  func `carries the audio of a call taken on the watch, both ways and to the watch alone`()
+    async throws
+  {
+    let fixture = try await CallFixture()
+    let call = CallID()
+    let second = Data((0..<Int(CallAudio.sampleRate)).flatMap { _ in [UInt8(0), 64] })
+    var toWatch = await fixture.link.connect(as: .watch).outgoing.makeAsyncIterator()
+
+    await fixture.coordinator.handle(.callRequested(call), from: .watch)
+    await fixture.coordinator.handle(.joined(call), from: .watch)
+    #expect(await toWatch.next() == .carrying(call))
+    let voice = try #require(await fixture.voice.sessions.first)
+
+    voice.speak(second)
+    guard case let .voiced(voicedCall, packets) = await toWatch.next() else {
+      Issue.record("The watch was sent no audio")
+      return
+    }
+    #expect(voicedCall == call)
+    #expect(packets.count > 40)
+
+    await fixture.coordinator.handle(.spoke(call, packets), from: .watch)
+    let heard = try #require(await voice.heard.first { _ in true })
+    #expect(heard.count > second.count * 3 / 4)
+    #expect(heard.count <= second.count)
+
+    await fixture.coordinator.handle(.ended(call, .hungUp), from: .watch)
+    #expect(await fixture.messages(through: .carrying(call)) == [.carrying(call)])
+  }
+
+  @Test
+  func `rings the watch too while the phone is locked, and stops the phone when the watch answers`()
+    async throws
+  {
+    let fixture = try await CallFixture()
+    try await fixture.settings.update { $0.watch = CallFixture.phone }
+
+    let call = try await fixture.coordinator.ring()
+    #expect(await fixture.push.rung == [.phone, .watch])
+
+    await fixture.coordinator.handle(.answered(call), from: .watch)
+    #expect(await fixture.nextMessage() == .cancelled(call, .answeredElsewhere))
+  }
+
+  @Test
+  func `leaves the watch alone while the phone is unlocked`() async throws {
+    let fixture = try await CallFixture()
+    try await fixture.settings.update { $0.watch = CallFixture.phone }
+    await fixture.phoneSends(.unlocked(true))
+
+    _ = try await fixture.coordinator.ring()
+
+    #expect(await fixture.push.rung == [.phone])
+  }
+
+  @Test
+  func `keeps the phone ringing when the watch can’t, until the call is declined on the watch`()
+    async throws
+  {
+    let fixture = try await CallFixture()
+    try await fixture.settings.update { $0.watch = CallFixture.phone }
+    let call = try await fixture.coordinator.ring()
+
+    await fixture.coordinator.handle(.ended(call, .filtered), from: .watch)
+    #expect(await fixture.coordinator.latestRecord?.outcome == nil)
+
+    await fixture.coordinator.handle(.ended(call, .declined), from: .watch)
+    #expect(await fixture.nextMessage() == .cancelled(call, .declinedElsewhere))
+    #expect(await fixture.coordinator.latestRecord?.outcome == .ended(.declined))
+  }
+
+  @Test
   func `skips a message it doesn’t know and goes on to the next`() async throws {
     let link = PhoneLink()
     await link.receive(#"{"waved":{"_0":true}}"#)
     await link.receive(try PhoneLinkCoding.encode(PhoneMessage.unlocked(true)))
-    #expect(await link.messages.first { _ in true } == .unlocked(true))
+    #expect(await link.arrivals.first { _ in true }?.message == .unlocked(true))
   }
 
   @Test

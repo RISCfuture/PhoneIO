@@ -43,17 +43,17 @@ nonisolated final class InMemorySecretStore: SecretStore {
 
 /// Accepts every push and sends none, so a call rings until it times out.
 nonisolated private struct SilentPushSender: PushSending, PhoneNotifying {
-  func ring(_: CallAnnouncement, phone _: PhoneRegistration) {}
+  func ring(_: CallAnnouncement, phone _: PhoneRegistration, handset _: Handset) {}
 
   func notify(_: PhoneNotice, phone _: PhoneRegistration) {}
 }
 
-nonisolated private struct MuteVoice: VoiceService, VoiceRehearsing {
+nonisolated private struct MuteVoice: VoiceService, VoiceCarrying {
   func startSession(offer _: String, briefing _: VoiceBriefing) throws -> any VoiceSession {
     throw VoiceError.noKey
   }
 
-  func startRehearsal(briefing _: VoiceBriefing) throws -> any RehearsedVoiceSession {
+  func startCarriedSession(briefing _: VoiceBriefing) throws -> any CarriedVoiceSession {
     throw VoiceError.noKey
   }
 }

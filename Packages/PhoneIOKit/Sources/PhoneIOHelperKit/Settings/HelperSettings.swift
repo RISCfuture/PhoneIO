@@ -17,6 +17,9 @@ public struct HelperSettings: Codable, Sendable, Equatable {
   /// The paired phone; absent until one connects.
   public var phone: PhoneRegistration?
 
+  /// The paired phone's watch; absent until its app registers.
+  public var watch: PhoneRegistration?
+
   public var voice: VoiceConfiguration
 
   /// The folders whose sessions and files a call may draw on; nothing from other folders leaves the Mac.
@@ -40,10 +43,7 @@ public struct HelperSettings: Codable, Sendable, Equatable {
 
   /// Whether the helper has what it takes to ring the paired phone: a relay's grant when ringing
   /// through one, and the phone's push token otherwise.
-  public var canRingPhone: Bool {
-    guard let phone, phone.takesCalls else { return false }
-    return relay == nil ? phone.pushToken != nil : phone.relayGrant != nil
-  }
+  public var canRingPhone: Bool { canRing(.phone) }
 
   public init() {
     phoneLinkPort = Self.defaultPhoneLinkPort
@@ -61,6 +61,7 @@ public struct HelperSettings: Codable, Sendable, Equatable {
     push = try container.decodeIfPresent(PushConfiguration.self, forKey: .push)
     relayAddress = try container.decodeIfPresent(URL.self, forKey: .relayAddress)
     phone = try container.decodeIfPresent(PhoneRegistration.self, forKey: .phone)
+    watch = try container.decodeIfPresent(PhoneRegistration.self, forKey: .watch)
     voice = try container.decodeIfPresent(VoiceConfiguration.self, forKey: .voice) ?? .init()
     projects = try container.decodeIfPresent([String].self, forKey: .projects) ?? []
     allowsSpokenYesWhileLocked =
@@ -136,10 +137,40 @@ public struct VoiceConfiguration: Codable, Sendable, Equatable {
 }
 
 extension HelperSettings {
-  /// Takes up a phone's registration, keeping its push tokens only to ring with a push key.
-  mutating func register(_ registration: PhoneRegistration) {
-    let completed = registration.completed(by: phone)
-    phone = relay == nil ? completed : completed.withholdingTokens
+  /// Whether the helper has what it takes to ring a handset: a relay's grant when ringing through
+  /// one, and the handset's push token otherwise.
+  public func canRing(_ handset: Handset) -> Bool {
+    guard let registration = self[handset], registration.takesCalls else { return false }
+    return relay == nil ? registration.pushToken != nil : registration.relayGrant != nil
+  }
+
+  /// What the helper knows of a handset.
+  public subscript(handset: Handset) -> PhoneRegistration? {
+    get {
+      switch handset {
+        case .phone: phone
+        case .watch: watch
+      }
+    }
+    set {
+      switch handset {
+        case .phone: phone = newValue
+        case .watch: watch = newValue
+      }
+    }
+  }
+}
+
+extension HelperSettings {
+  /// Takes up a handset's registration, keeping its push tokens only to ring with a push key.
+  mutating func register(_ registration: PhoneRegistration, as handset: Handset = .phone) {
+    let completed = registration.completed(by: self[handset])
+    self[handset] = relay == nil ? completed : completed.withholdingTokens
+  }
+
+  /// Forgets the paired phone and its watch.
+  mutating func forgetHandsets() {
+    (phone, watch) = (nil, nil)
   }
 
   /// Rings through a relay in place of a push key, dropping the phone's tokens and a grant that
@@ -148,7 +179,9 @@ extension HelperSettings {
     let relayInUse = relay
     push = nil
     relayAddress = choice.address
-    phone = phone?.withholdingTokens
-    if relay != relayInUse { phone = phone?.with(grant: nil) }
+    for handset in Handset.allCases {
+      self[handset] = self[handset]?.withholdingTokens
+      if relay != relayInUse { self[handset] = self[handset]?.with(grant: nil) }
+    }
   }
 }

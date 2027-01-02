@@ -52,6 +52,7 @@ struct `Securing the link through a relay` {
 
     #expect(channel == LinkSecret(token: "the-pairing-token").channel)
     #expect(channel != LinkSecret(token: "another-token").channel)
+    #expect(channel != LinkSecret(token: "the-pairing-token", handset: .watch).channel)
     #expect(!channel.name.contains("the-pairing-token"))
   }
 

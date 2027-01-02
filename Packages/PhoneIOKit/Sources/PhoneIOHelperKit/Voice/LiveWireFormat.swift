@@ -118,7 +118,7 @@ struct LiveSessionRequest: Encodable {
 
     /// Raw mono 16-bit little-endian PCM.
     struct Format: Encodable {
-      static let rehearsal = Self(rate: 24_000)
+      static let carried = Self(rate: 24_000)
 
       let type = "audio/pcm"
       let rate: Int

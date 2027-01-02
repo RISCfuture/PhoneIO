@@ -124,7 +124,7 @@ public actor PhoneRelayLink {
 }
 
 /// Why a link through a relay stopped or never started.
-public enum RelayLinkError: Error {
+enum RelayLinkError: Error {
   /// Nothing can be said before ``PhoneRelayLink/establish()`` returns.
   case notEstablished
 

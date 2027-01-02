@@ -97,7 +97,8 @@ extension RelayServer {
       try await apple.ring(
         ring.announcement,
         token: token,
-        environment: phone.environment
+        environment: phone.environment,
+        device: phone.device
       )
     }
     return .ok
