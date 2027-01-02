@@ -37,7 +37,7 @@ public struct UpdateInstaller: Sendable {
   /// - Parameters:
   ///   - image: The disk image.
   ///   - replace: How to put the checked app in place.
-  /// - Throws: ``UpdateError``, having left the installed app alone, when the download isn’t a
+  /// - Throws: `UpdateError`, having left the installed app alone, when the download isn’t a
   ///   newer app with the required signature; otherwise whatever `replace` throws.
   @concurrent
   public func install(
